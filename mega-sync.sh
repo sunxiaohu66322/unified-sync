@@ -217,7 +217,7 @@ generate_identity() {
     if [ -f "$hermes_tpl" ]; then
         sed -e "s/{{NODE}}/$NODE/g" -e "s/{{NODE_NAME}}/$NODE_NAME/g" \
             -e "s/{{NODE_ROLE}}/$NODE_ROLE/g" -e "s/{{LUBAN_NAME}}/$LUBAN_NAME/g" \
-            -e "s/{{CLOUD_ROLE}}/$CLOUD_ROLE/g" \
+            -e "s/{{CLOUD_ROLE}}/$CLOUD_ROLE/g" -e "s|{{HERMES_DIR}}|$HERMES_DIR|g" \
             "$hermes_tpl" > "$HERMES_DIR/IDENTITY.md"
         # Also generate SOUL.md (same content, different name for Hermes)
         cp "$HERMES_DIR/IDENTITY.md" "$HERMES_DIR/SOUL.md"
@@ -230,7 +230,7 @@ generate_identity() {
     if [ -f "$cloud_tpl" ]; then
         sed -e "s/{{NODE}}/$NODE/g" -e "s/{{NODE_NAME}}/$NODE_NAME/g" \
             -e "s/{{NODE_ROLE}}/$NODE_ROLE/g" -e "s/{{LUBAN_NAME}}/$LUBAN_NAME/g" \
-            -e "s/{{CLOUD_ROLE}}/$CLOUD_ROLE/g" \
+            -e "s/{{CLOUD_ROLE}}/$CLOUD_ROLE/g" -e "s|{{HERMES_DIR}}|$HERMES_DIR|g" \
             "$cloud_tpl" > "$HERMES_DIR/IDENTITY_CLOUD.md"
         echo "  Generated $HERMES_DIR/IDENTITY_CLOUD.md"
     fi
