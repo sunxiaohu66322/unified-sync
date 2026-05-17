@@ -1,0 +1,130 @@
+_config_version: 23
+agent:
+  api_max_retries: 3
+  gateway_auto_continue_freshness: 3600
+  gateway_notify_interval: 600
+  gateway_timeout: 300
+  gateway_timeout_warning: 180
+  image_input_mode: auto
+  max_turns: 500
+  restart_drain_timeout: 60
+  service_tier: ''
+  tool_use_enforcement: auto
+approvals:
+  cron_mode: deny
+  mcp_reload_confirm: true
+  mode: false
+  timeout: 60
+auxiliary:
+  approval:
+    api_key: {{SMALL_AUTH_TOKEN}}
+    base_url: {{SMALL_BASE_URL}}
+    extra_body: {}
+    model: {{SMALL_MODEL}}
+    provider: {{DELEGATION_PROVIDER}}
+    timeout: 60
+  compression:
+    api_key: {{SMALL_AUTH_TOKEN}}
+    base_url: {{SMALL_BASE_URL}}
+    extra_body: {}
+    model: {{SMALL_MODEL}}
+    provider: {{DELEGATION_PROVIDER}}
+    timeout: 60
+  curator:
+    api_key: ''
+    base_url: ''
+    extra_body: {}
+    model: ''
+    provider: auto
+    timeout: 600
+  flush_memories:
+    api_key: ''
+    base_url: ''
+    model: ''
+    provider: auto
+    timeout: 30
+  mcp:
+    api_key: ''
+    base_url: ''
+    extra_body: {}
+    model: ''
+    provider: auto
+    timeout: 30
+  session_search:
+    api_key: {{SMALL_AUTH_TOKEN}}
+    base_url: {{SMALL_BASE_URL}}
+    extra_body: {}
+    max_concurrency: 3
+    model: {{SMALL_MODEL}}
+    provider: {{DELEGATION_PROVIDER}}
+    timeout: 60
+  skills_hub:
+    api_key: {{SMALL_AUTH_TOKEN}}
+    base_url: {{SMALL_BASE_URL}}
+    extra_body: {}
+    model: {{SMALL_MODEL}}
+    provider: {{DELEGATION_PROVIDER}}
+    timeout: 60
+  title_generation:
+    api_key: ''
+    base_url: ''
+    extra_body: {}
+    model: ''
+    provider: auto
+    timeout: 30
+  vision:
+    api_key: {{SMALL_AUTH_TOKEN}}
+    base_url: {{SMALL_BASE_URL}}
+    download_timeout: 30
+    extra_body: {}
+    model: {{SMALL_MODEL}}
+    provider: {{DELEGATION_PROVIDER}}
+    timeout: 60
+  web_extract:
+    api_key: {{SMALL_AUTH_TOKEN}}
+    base_url: {{SMALL_BASE_URL}}
+    extra_body: {}
+    model: {{SMALL_MODEL}}
+    provider: {{DELEGATION_PROVIDER}}
+    timeout: 360
+delegation:
+  child_timeout_seconds: 600
+  inherit_mcp_toolsets: true
+  max_concurrent_children: 3
+  max_iterations: 300
+  max_spawn_depth: 1
+  model: {{DELEGATION_MODEL}}
+  orchestrator_enabled: true
+  provider: {{DELEGATION_PROVIDER}}
+  reasoning_effort: ''
+  subagent_auto_approve: false
+model:
+  api_key: {{HERMES_AUTH_TOKEN}}
+  base_url: {{HERMES_BASE_URL}}
+  context_length: 200000
+  default: {{HERMES_MODEL}}
+  max_tokens: 131072
+  provider: {{DELEGATION_PROVIDER}}
+model_lock:
+  enabled: true
+  locked_models:
+    deep:
+      model: deepseek-v4-pro
+      provider: deepseek
+      role: 对译/深度推理
+    lightweight:
+      model: {{SMALL_MODEL}}
+      provider: {{DELEGATION_PROVIDER}}
+      role: 压缩/辅助/速度优先
+    primary:
+      model: {{HERMES_MODEL}}
+      provider: {{DELEGATION_PROVIDER}}
+      role: 推演/编码主模型
+  protected_files:
+  - {{HERMES_DIR}}/config.yaml
+  - {{HERMES_DIR}}/models.conf
+  - {{HERMES_DIR}}/secrets.env
+  - {{HERMES_DIR}}/.env
+  - {{CLAUDE_DIR}}/settings.json
+  - {{CLAUDE_DIR}}/settings.local.json
+  unlock_keyword: MODEL_CHANGE_AUTHORIZED
