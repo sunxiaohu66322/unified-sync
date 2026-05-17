@@ -65,6 +65,38 @@ sync_dir() {
     (cd "$src" && tar cf - $tar_excl .) 2>/dev/null | (cd "$dst" && tar xf -)
 }
 
+# ── File sync with timestamp check (newer wins) ──
+
+sync_dir_newer() {
+    local src="$1" dst="$2"; shift 2; local excl="$*"
+    [ ! -d "$src" ] && return 1
+    mkdir -p "$dst"
+    # Remove items in dst not in src (skip excluded)
+    for item in "$dst"/*; do
+        [ -e "$item" ] || continue
+        local b=$(basename "$item"); local skip=0
+        for e in $excl; do [[ "$b" == $e ]] && skip=1 && break; done
+        [ $skip -eq 1 ] && continue
+        [ ! -e "$src/$b" ] && rm -rf "$item"
+    done
+    # Copy only if src is newer than dst
+    for item in "$src"/*; do
+        [ -e "$item" ] || continue
+        local b=$(basename "$item"); local skip=0
+        for e in $excl; do [[ "$b" == $e ]] && skip=1 && break; done
+        [ $skip -eq 1 ] && continue
+        local dst_item="$dst/$b"
+        if [ -d "$item" ]; then
+            sync_dir_newer "$item" "$dst_item" $excl
+        else
+            # Only copy if src is newer than dst (or dst doesn't exist)
+            if [ ! -e "$dst_item" ] || [ "$item" -nt "$dst_item" ]; then
+                cp "$item" "$dst_item"
+            fi
+        fi
+    done
+}
+
 # ── Init ──
 
 init_repo() {
@@ -154,24 +186,24 @@ distribute_claude() {
     echo "  Distributing Claude Code files..."
     [ -d "$DOTFILES_DIR/claude/skills" ] && for s in "$DOTFILES_DIR/claude/skills"/*; do
         [ -d "$s" ] || continue; local n=$(basename "$s")
-        mkdir -p "$CLAUDE_DIR/skills/$n"; sync_dir "$s" "$CLAUDE_DIR/skills/$n" "__pycache__"
+        mkdir -p "$CLAUDE_DIR/skills/$n"; sync_dir_newer "$s" "$CLAUDE_DIR/skills/$n" "__pycache__"
     done
-    [ -d "$DOTFILES_DIR/claude/hooks" ] && sync_dir "$DOTFILES_DIR/claude/hooks" "$CLAUDE_DIR/hooks" "__pycache__"
-    [ -d "$DOTFILES_DIR/claude/commands" ] && sync_dir "$DOTFILES_DIR/claude/commands" "$CLAUDE_DIR/commands"
-    [ -d "$DOTFILES_DIR/claude/memory" ] && sync_dir "$DOTFILES_DIR/claude/memory" "$CLAUDE_DIR/memory" "*.db" "*.lock"
-    [ -d "$DOTFILES_DIR/claude/agents" ] && sync_dir "$DOTFILES_DIR/claude/agents" "$CLAUDE_DIR/agents"
-    [ -d "$DOTFILES_DIR/claude/rules" ] && sync_dir "$DOTFILES_DIR/claude/rules" "$CLAUDE_DIR/rules"
+    [ -d "$DOTFILES_DIR/claude/hooks" ] && sync_dir_newer "$DOTFILES_DIR/claude/hooks" "$CLAUDE_DIR/hooks" "__pycache__"
+    [ -d "$DOTFILES_DIR/claude/commands" ] && sync_dir_newer "$DOTFILES_DIR/claude/commands" "$CLAUDE_DIR/commands"
+    [ -d "$DOTFILES_DIR/claude/memory" ] && sync_dir_newer "$DOTFILES_DIR/claude/memory" "$CLAUDE_DIR/memory" "*.db" "*.lock"
+    [ -d "$DOTFILES_DIR/claude/agents" ] && sync_dir_newer "$DOTFILES_DIR/claude/agents" "$CLAUDE_DIR/agents"
+    [ -d "$DOTFILES_DIR/claude/rules" ] && sync_dir_newer "$DOTFILES_DIR/claude/rules" "$CLAUDE_DIR/rules"
     # Project memories
     if [ -d "$DOTFILES_DIR/claude/projects" ]; then
         for proj in "$DOTFILES_DIR/claude/projects"/*/memory; do
             [ -d "$proj" ] || continue
             local proj_name=$(basename $(dirname "$proj"))
             mkdir -p "$CLAUDE_DIR/projects/$proj_name/memory"
-            sync_dir "$proj" "$CLAUDE_DIR/projects/$proj_name/memory" "*.db" "*.lock"
+            sync_dir_newer "$proj" "$CLAUDE_DIR/projects/$proj_name/memory" "*.db" "*.lock"
         done
     fi
     for f in CLAUDE.md RTK.md; do
-        [ -f "$DOTFILES_DIR/claude/$f" ] && cp "$DOTFILES_DIR/claude/$f" "$CLAUDE_DIR/$f"
+        [ -f "$DOTFILES_DIR/claude/$f" ] && [ ! -e "$CLAUDE_DIR/$f" -o "$DOTFILES_DIR/claude/$f" -nt "$CLAUDE_DIR/$f" ] && cp "$DOTFILES_DIR/claude/$f" "$CLAUDE_DIR/$f"
     done
 }
 
@@ -179,19 +211,19 @@ distribute_hermes() {
     echo "  Distributing Hermes files..."
     [ -d "$DOTFILES_DIR/hermes/skills" ] && for s in "$DOTFILES_DIR/hermes/skills"/*; do
         [ -d "$s" ] || continue; local n=$(basename "$s")
-        mkdir -p "$HERMES_DIR/skills/$n"; sync_dir "$s" "$HERMES_DIR/skills/$n" "__pycache__"
+        mkdir -p "$HERMES_DIR/skills/$n"; sync_dir_newer "$s" "$HERMES_DIR/skills/$n" "__pycache__"
     done
-    [ -d "$DOTFILES_DIR/hermes/hooks" ] && sync_dir "$DOTFILES_DIR/hermes/hooks" "$HERMES_DIR/hooks" "__pycache__"
-    [ -d "$DOTFILES_DIR/hermes/plugins" ] && sync_dir "$DOTFILES_DIR/hermes/plugins" "$HERMES_DIR/plugins" "__pycache__"
-    [ -d "$DOTFILES_DIR/hermes/memories" ] && sync_dir "$DOTFILES_DIR/hermes/memories" "$HERMES_DIR/memories" "*.sqlite" "*.lock"
-    [ -d "$DOTFILES_DIR/hermes/phoenix" ] && sync_dir "$DOTFILES_DIR/hermes/phoenix" "$HERMES_DIR/phoenix" "__pycache__" "config.json" "data"
+    [ -d "$DOTFILES_DIR/hermes/hooks" ] && sync_dir_newer "$DOTFILES_DIR/hermes/hooks" "$HERMES_DIR/hooks" "__pycache__"
+    [ -d "$DOTFILES_DIR/hermes/plugins" ] && sync_dir_newer "$DOTFILES_DIR/hermes/plugins" "$HERMES_DIR/plugins" "__pycache__"
+    [ -d "$DOTFILES_DIR/hermes/memories" ] && sync_dir_newer "$DOTFILES_DIR/hermes/memories" "$HERMES_DIR/memories" "*.sqlite" "*.lock"
+    [ -d "$DOTFILES_DIR/hermes/phoenix" ] && sync_dir_newer "$DOTFILES_DIR/hermes/phoenix" "$HERMES_DIR/phoenix" "__pycache__" "config.json" "data"
     # Luban skill (distribute back to nested location)
     if [ -d "$DOTFILES_DIR/hermes/luban" ]; then
         mkdir -p "$HERMES_DIR/skills/autonomous-ai-agents/luban"
-        sync_dir "$DOTFILES_DIR/hermes/luban" "$HERMES_DIR/skills/autonomous-ai-agents/luban" "__pycache__"
+        sync_dir_newer "$DOTFILES_DIR/hermes/luban" "$HERMES_DIR/skills/autonomous-ai-agents/luban" "__pycache__"
     fi
     for f in HERMES.md USER.md; do
-        [ -f "$DOTFILES_DIR/hermes/$f" ] && [ ! -L "$HERMES_DIR/$f" ] && cp "$DOTFILES_DIR/hermes/$f" "$HERMES_DIR/$f"
+        [ -f "$DOTFILES_DIR/hermes/$f" ] && [ ! -L "$HERMES_DIR/$f" ] && [ ! -e "$HERMES_DIR/$f" -o "$DOTFILES_DIR/hermes/$f" -nt "$HERMES_DIR/$f" ] && cp "$DOTFILES_DIR/hermes/$f" "$HERMES_DIR/$f"
     done
 }
 
@@ -328,8 +360,14 @@ sync_report() {
 sync_pull() {
     echo "=== Pull ==="
     git fetch origin 2>&1
-    result=$(git pull --rebase --autostash origin main 2>&1)
-    echo "$result" | grep -q "CONFLICT" && { echo "CONFLICT!"; git diff --name-only --diff-filter=U; exit 1; }
+    pull_result=$(git pull --rebase --autostash origin main 2>&1)
+    echo "$pull_result"
+    if echo "$pull_result" | grep -q "CONFLICT"; then
+        echo "  ⚠ CONFLICT detected! Files with conflicts:"
+        git diff --name-only --diff-filter=U 2>/dev/null
+        echo "  Resolve conflicts manually, then: git add -A && git rebase --continue"
+        return 1
+    fi
     distribute_all
 }
 
@@ -339,7 +377,14 @@ sync_push() {
     git add -A
     git diff-index --quiet HEAD 2>/dev/null && { echo "  No changes."; return 0; }
     git commit -m "mega-sync from $(hostname) node-$NODE at $(date +%Y-%m-%d_%H:%M:%S)" 2>&1
-    git pull --rebase --autostash origin main 2>&1
+    pull_result=$(git pull --rebase --autostash origin main 2>&1)
+    echo "$pull_result"
+    if echo "$pull_result" | grep -q "CONFLICT"; then
+        echo "  ⚠ CONFLICT detected! Files with conflicts:"
+        git diff --name-only --diff-filter=U 2>/dev/null
+        echo "  Resolve conflicts manually, then: git add -A && git rebase --continue && git push origin main"
+        return 1
+    fi
     git push origin main 2>&1
     echo "  Pushed."
 }
