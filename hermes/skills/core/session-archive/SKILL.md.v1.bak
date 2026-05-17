@@ -1,0 +1,178 @@
+---
+name: session-archive
+description: 当用户在 Telegram/其他平台说"保存对话"或"存档"时，用于将当前对话起标题并存档，同时刷新所有 skills 让新技能全局可用。触发词：保存、存档、session-archive、结束并保存。
+version: 1.0.0
+author: Hermes Agent
+license: MIT
+metadata:
+  hermes:
+    tags: [session, archive, save, title, telegram]
+    related_skills: [task-template]
+---
+
+# Session Archive — 对话存档技能
+
+## 触发条件
+
+用户在 Telegram（或其他 messaging 平台）发送以下任意内容时，加载本技能：
+
+- "保存"
+- "存档"
+- "保存对话"
+- "session-archive"
+- "结束并保存"
+- "/save"
+
+## 存档流程
+
+执行以下步骤，全部成功才算完成：
+
+### 步骤 1：确定会话 ID
+
+当前平台的会话 ID 存储在 SQLite 数据库中。
+
+**⚠️ 数据库Schema注意**：`sessions`表没有`updated_at`列！排序必须用`started_at`。完整列：
+`id, source, user_id, model, model_config, system_prompt, parent_session_id, started_at, ended_at, end_reason, message_count, tool_call_count, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, reasoning_tokens, billing_provider, billing_base_url, billing_mode, estimated_cost_usd, actual_cost_usd, cost_status, cost_source, pricing_version, title, api_call_count`
+
+```python
+import sqlite3
+from pathlib import Path
+
+db_path = Path.home() / ".hermes" / "state.db"
+conn = sqlite3.connect(db_path)
+
+# 查找当前未标题的telegram会话（用started_at排序，不是updated_at！）
+cur = conn.execute(
+    "SELECT id, title, source, started_at FROM sessions "
+    "WHERE source = ? AND title IS NULL "
+    "ORDER BY started_at DESC",
+    ("telegram",)
+)
+rows = cur.fetchall()
+conn.close()
+
+if rows:
+    # 可能有多个未标题会话，全部需要命名
+    session_id = rows[0][0]  # 最新的一个
+    print(f"当前会话ID: {session_id}")
+    print(f"共发现 {len(rows)} 个未标题telegram会话")
+else:
+    # 所有会话都有标题了
+    print("所有telegram会话已有标题")
+    session_id = None
+```
+
+### 步骤 2：生成会话标题
+
+**优先方案**：从`messages`表读取对话内容，基于用户消息自动生成标题。
+
+```python
+import sqlite3
+from pathlib import Path
+
+db_path = Path.home() / ".hermes" / "state.db"
+conn = sqlite3.connect(db_path)
+
+# 获取该会话的用户消息
+cur = conn.execute(
+    "SELECT role, content FROM messages WHERE session_id = ? ORDER BY timestamp ASC LIMIT 10",
+    (session_id,)
+)
+msgs = cur.fetchall()
+conn.close()
+
+# 从用户消息中提取主题
+user_msgs = [m[1] for m in msgs if m[0] == "user" and m[1]]
+```
+
+**标题生成策略**（按优先级）：
+
+1. 如果用户在消息中指定了标题词（如"存档为XXX"），直接用
+2. 从第一条用户消息提取关键词，生成归纳性标题
+3. 回退：`关于: {first_user_msg[:30]}`
+
+**标题格式**：`{归纳标题} {session_id}`（附加session_id方便`/resume`搜索）
+
+**⚠️ 批量处理**：查询时可能发现多个未标题会话，应全部命名而非只处理一个。对每个未标题会话：
+- 读取其messages表内容
+- 根据对话内容生成标题
+- 逐一UPDATE
+
+**尝试generate_exit_title（可选）**：如果hermes-agent内部API可用，可调用`generate_exit_title()`，但不要依赖它——import路径可能不存在。始终准备回退方案。
+
+```python
+# 可选：尝试内部API
+try:
+    import sys
+    sys.path.insert(0, str(Path.home() / ".hermes" / "hermes-agent"))
+    from agent.title_generator import generate_exit_title
+    exit_title = generate_exit_title(...)
+except (ImportError, ModuleNotFoundError, Exception):
+    exit_title = None  # 回退到手动生成
+```
+
+### 步骤 3：保存会话标题到数据库
+
+```python
+import sqlite3
+from pathlib import Path
+
+db_path = Path.home() / ".hermes" / "state.db"
+conn = sqlite3.connect(db_path)
+
+# 标题格式：任务名 + 会话ID（方便 /resume 搜索）
+title_with_sid = f"{exit_title} {session_id}" if session_id else exit_title
+
+conn.execute(
+    "UPDATE sessions SET title = ?, ended_at = ? WHERE id = ?",
+    (title_with_sid, __import__('time').time(), session_id)
+)
+conn.commit()
+conn.close()
+print(f"✅ 标题已保存: {title_with_sid}")
+```
+
+### 步骤 4：重新加载所有 Skills
+
+```python
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path.home() / ".hermes" / "hermes-agent"))
+
+from agent.skill_commands import reload_skills
+
+result = reload_skills()
+print(f"✅ Skills 已刷新:")
+print(f"   总计: {result['total']} 个 skills")
+print(f"   新增: {[s['name'] for s in result['added']]}")
+print(f"   移除: {[s['name'] for s in result['removed']]}")
+```
+
+### 步骤 5：确认存档完成
+
+向用户返回存档结果，格式：
+
+```
+📦 对话存档完成
+
+Session ID: {session_id}
+标题: {exit_title}
+Skills 已刷新: {total} 个
+新增: {added列表或"无"}
+```
+
+## 重要约束
+
+1. **不需要用户输入标题** — 全部自动生成，除非用户主动指定了标题词
+2. **会话 ID 来自数据库查询** — 不要假设 task_id 或猜测 session_id
+3. **reload_skills() 只刷新 slash 命令映射** — 新技能内容在下一次 `/skill-name` 调用时才加载到系统提示，这是预期行为
+4. **所有步骤必须全部成功** — 任何一步失败都要汇报错误
+5. **sessions表没有updated_at列** — 排序和查询必须用`started_at`，否则会报`no such column`错误
+6. **批量命名所有未标题会话** — 查询时可能发现多个未标题会话，不要只处理LIMIT 1的那个，全部都要命名
+7. **messages表结构**：`id, session_id, role, content, tool_call_id, tool_calls, tool_name, timestamp, token_count, finish_reason, reasoning, reasoning_details, codex_reasoning_items, reasoning_content, codex_message_items` — 查对话内容用这个表，不是hermes_state API
+
+## 验证步骤
+
+- [ ] 查询 `state.db` 确认所有telegram会话已有标题（`WHERE source='telegram' AND title IS NULL`应返回0行）
+- [ ] 运行 `hermes skills list | wc -l` 确认 skills 数量
+- [ ] 新会话中 `/skill session-archive` 能正常加载本技能

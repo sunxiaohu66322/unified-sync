@@ -9,10 +9,69 @@ category: hermes-internal
 
 外挂型会话记忆整理系统，架构于Hermes/Phoenix外部，不侵入源码。
 
+## Cron Agent 快速操作指南
+
+Cron agent 执行实时扫描时，只需：
+
+```bash
+cd ~/.hermes/memory-steward && bash run_cron.sh realtime
+```
+
+> ⏱️ 终端超时建议 300s（阶段2 LLM提取可能耗时较长，默认120s可能不够）
+
+### 输出结构（4段）
+
+1. **预检**（`=== Memory Steward 预检 ===`）：健康检查，关注⚠️项
+2. **阶段0**：盲区补扫，发现待扫描会话
+3. **阶段1**：处理新发现会话（cron会话通常0记忆，正常）
+4. **阶段2**：处理REALTIME_CAPTURED会话，LLM提取记忆
+
+### 报告生成
+
+⛔ **严格按 `references/cron-report-procedure.md` 执行** — 核心铁律：**不要写 `python3 -c` 查询**，预检输出已包含所有数据。8次实测100%踩坑（05-14/15/16a/16b/17a/17b/17c/18）。batch模式同样适用。
+
+### 常见结果
+
+- **0条新记忆**：最常见，cron会话无决策内容，telegram会话可能也无新决策
+- **drift>0**：steward.db内部不一致（memories表计数与session_state统计不匹配），需检查写入逻辑
+- **UNPROCESSED积压**：说明前次扫描未完成，或`detect-missed-extractions.sh --reset`重置了漏提取会话。`batch_digest()`已内置UNPROCESSED处理（每轮50个），连续运行即可消化。详见 `references/unprocessed-batch-processing.md`
+- **⚠️ 空会话反复出现**：`run_cold_start()` 报告"发现N个未处理"但提取0记忆 → 新产生的cron/0-msg CLI会话未被自动标记为已处理。需手动标记或运行清理脚本。详见 `references/cold-start-api-blindspot.md` 的"冷启动后验证与空会话清理"章节。
+
+### 常见故障与恢复
+
+详见 `references/troubleshooting.md`
+
+**症状**：阶段2日志显示 `提取REALTIME_CAPTURED [session_id]` 后长时间无新输出（>3分钟），进程卡住。
+
+**根因**：LLM API调用（用于片段提取）挂起，无超时返回。Python进程等待API响应。
+
+**恢复步骤**：
+1. `pgrep -f "memory_steward.py"` 检查是否还有进程
+2. 若进程存在且无新日志 >3分钟，`kill <pid>`
+3. 重新运行 `bash run_cron.sh realtime` — 挂起的会话仍为 REALTIME_CAPTURED 状态，会被重新拾取
+4. 用更长超时（300s）运行终端命令
+
+**预防**：cron agent 执行时终端超时设为 300s（非默认120s），因为阶段2的LLM提取可能需要较长时间。
+
+#### 重复运行安全性
+
+`run_cron.sh` 可安全重复运行：
+- 阶段1通过 session_state 表的 status 字段去重，已处理的会话不会重复处理
+- 阶段2只处理 REALTIME_CAPTURED 状态的会话
+- 若提取中途挂起，会话保持 REALTIME_CAPTURED，下次运行会重新提取
+
+## 待落地改进（竞品分析来源）
+
+1. **Recall 计数器**：给 memories 表加 `recall_count` 字段，记录每条记忆被 session_search 命中的次数。作为记忆价值的客观信号，辅助 LLM 判断晋升。来源：OpenClaw Dreaming 的 recall store 机制。
+2. **人类可读变更日志**：每次 cron 运行后生成 `~/.hermes/memory-steward/changelog.md`（新增/更新/删除摘要），让主人能直接看记忆系统的"梦境日记"。来源：OpenClaw 的 DREAMS.md。
+
+详见 `references/openclaw-dreaming-analysis.md`
+
 ## 参考文档
 
 - `references/disk-scan-design.md` — CLI会话磁盘扫描设计（⚠️ 旧方案，已被三重修正版替代，仅作历史参考）
-- `references/operational-data-structures.md` — 运维数据结构速查：facts.json路径/结构、预检输出解读、常见解析陷阱
+- `references/operational-data-structures.md` — 运维数据结构速查：facts.json路径/结构、steward.db表结构(session_state/memories)、预检输出解读、常见解析陷阱
+- `references/openclaw-dreaming-analysis.md` — OpenClaw Dreaming 竞品分析（2026-05-12）：三阶段模型、六维评分、与 Hermes 对比评估、可借鉴点
 
 ## 架构关键说明（2026-05-12 重要修正）
 
@@ -2250,7 +2309,8 @@ python3 -c "from memory_steward import DS_API_KEY, DS_API_URL, DS_MODEL; print(D
 - `references/cron-report-template.md` — cron运行报告格式模板与数据获取SQL（含扩展诊断SQL、模型路由性能检查、KG状态检查）
 - `references/safe-json-writer-api.md` — safe_json_writer完整API文档
 - `references/hermes-sessions-api.md` — Sessions API token获取与会话列表接口
-- `references/sqlite-fallback.md` — Sessions API不可用时的SQLite直读补偿方案（state.db结构、完整流程、代码模板）
+- `references/steward-db-schema.md` — steward.db表结构/列名/状态值/查询模板
+- `references/sqlite-fallback.md` — SQLite直读补偿方案
 - `references/disk-scan-design.md` — CLI会话覆盖盲区修复方案：disk_scan模式设计、CLI文件格式、实现代码模板
 - `references/manual-catchup.md` — 手动补提取遗漏会话的操作步骤与代码模板（含0消息BATCH_DIGESTED批量恢复脚本）
 - `references/session-log-20260509-0054.md` — 第25次铁律违反的详细记录（run_cron.sh仍未部署、API端口9119持续不可用）

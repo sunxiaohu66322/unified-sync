@@ -796,6 +796,17 @@ Claude Code **automatically decides** whether to spawn a subagent based on four 
 11. **`--bare` skips OAuth** — requires `ANTHROPIC_API_KEY` env var or an `apiKeyHelper` in settings.
 12. **Context degradation is real** — AI output quality measurably degrades above 70% context window usage. Monitor with `/context` and proactively `/compact`.
 
+## ACP (Agent Client Protocol) Integration
+
+Claude Code supports the [Agent Client Protocol](https://agentclientprotocol.com) via `claude --acp --stdio`. ACP is a standardized protocol (like LSP for coding agents) using JSON-RPC over stdio. Hermes's `delegate_task` already uses this same protocol — no additional integration layer needed.
+
+**Key insight**: Tools like AionUi that "support Claude Code via ACP" are simply wrapping the same `--acp --stdio` interface in a GUI. They don't provide new programmatic control capabilities beyond what Hermes already has. See `references/acp-and-aionui.md` for detailed evaluation.
+
+**Potential improvements** for Hermes→Claude Code integration:
+1. Use `@agentclientprotocol/sdk` (npm) directly instead of subprocess — richer type-safe control
+2. Enhance context passing in `delegate_task` — inject project CLAUDE.md, skills, and memory
+3. Implement shared workspace model — borrow Team Mode's async mailbox for multi-agent coordination
+
 ## Rules for Hermes Agents
 
 1. **Prefer print mode (`-p`) for single tasks** — cleaner, no dialog handling, structured output

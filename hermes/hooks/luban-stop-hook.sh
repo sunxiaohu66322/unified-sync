@@ -14,9 +14,9 @@ if [ "${LUBAN_STOP_HOOK:-1}" = "0" ]; then
     exit 0
 fi
 
-RESULT_DIR="C:/Users/Administrator/.hermes/luban/results"
+RESULT_DIR="/home/simon/.hermes/luban/results"
 LATEST_FILE="$RESULT_DIR/latest.json"
-LOG_FILE="C:/Users/Administrator/.hermes/logs/luban-stop-hook.log"
+LOG_FILE="/home/simon/.hermes/logs/luban-stop-hook.log"
 
 # Ensure directories exist
 mkdir -p "$RESULT_DIR"

@@ -29,10 +29,14 @@ Playwright(独立Chromium) ← Cookie注入 ← doubao_cookies.json
 
 ## 脚本位置
 
-- 主脚本：`C:\Users\Administrator\doubao_lite.py`（v3）
-- Cookie文件：`D:\SimonApp\douyin-downloader\doubao_cookies.json`
-- 登录工具：`C:\Users\Administrator\Desktop\doubao_login.bat`
+- 主脚本：`D:\SimonApp\douyin-downloader\doubao_lite.py`（v2，Playwright独立Chromium+Cookie注入，**2026-05-12验证可用**）
+- 辅助脚本：`D:\SimonApp\douyin-downloader\ask_doubao.py`（封装doubao_lite.py，接受URL参数）
+- Cookie文件：`D:\SimonApp\douyin-downloader\doubao_cookies.json`（27条Cookie，2026-05-12验证有效）
+- 登录工具：`C:\Users\Administrator\doubao_login.bat`（bat包装，解决路径空格问题）
 - schtasks包装：`C:\Users\Administrator\doubao_login_run.bat`
+- Profile目录：`D:\SimonApp\douyin-downloader\doubao_pw_profile\`（Playwright持久化上下文）
+
+> ⚠️ 旧路径 `C:\Users\Administrator\doubao_lite.py` 已废弃，当前版本在 `D:\SimonApp\douyin-downloader\` 下
 
 ---
 
@@ -357,6 +361,29 @@ Playwright headless (Linux)
 6. 后续操作在Linux端headless完成
 
 **关键**：persistent context让登录态在Linux端也能持久保持，不用每次都重新登录。
+
+---
+
+### 16. **SSH远程执行中文内容编码问题（2026-05-12发现）**
+
+通过SSH从Linux连接Windows执行命令时，返回包含中文的输出会触发UTF-8解码错误：
+```
+'utf-8' codec can't decode byte 0xcb in position 0: invalid continuation byte
+```
+
+**根因**：Windows SSH服务返回的编码不是标准UTF-8，Linux端SSH客户端解码失败。
+
+**三种解决方案**（按推荐优先级）：
+1. **写.py脚本文件**（最可靠）：通过SSH写Python脚本到Windows，脚本内`sys.stdout.reconfigure(encoding='utf-8')`，然后`cmd /c "python script.py"`执行。中文输出正常显示。
+2. **PowerShell base64**：`powershell -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes(path))"` → Linux端`base64 -d`解码。适合读取已有文件。
+3. **cmd /c直接执行**：`ssh Administrator@192.168.0.107 "cmd /c \"cd /d ... && python script.py\""` — 实测中文输出可正常通过SSH管道。
+
+**不工作的方式**：
+- `ssh ... "powershell -Command \"Get-Content file -Encoding UTF8\""` — 编码仍然失败
+- `mcp_win_tools_win_exec` 的SSH fallback — 同样编码失败
+- `mcp_win_tools_win_fetch` — WinRM失败时无SSH fallback
+
+**WinRM状态**（2026-05-12）：端口5986不监听，`mcp_win_tools_win_*`的WinRM通道不可用，SSH fallback有编码问题。**当前只能用terminal直接SSH**。
 
 ---
 

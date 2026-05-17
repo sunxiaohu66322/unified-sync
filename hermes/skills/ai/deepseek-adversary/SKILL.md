@@ -438,6 +438,67 @@ content = validate(path)  # 直接使用
 
 通过terminal调用API时，输出中文字符会报UnicodeEncodeError。推荐用`execute_code`工具。
 
+### ds_review_runner.py超时无输出（2026-05-12 教训）
+
+**现象**：`ds_review_runner.py`运行300秒后超时，输出文件为空，进程已退出。
+
+**根因**：runner脚本内部可能有未捕获的异常或API连接问题导致静默失败。
+
+**替代方案**：直接用`execute_code`写Python脚本调DeepSeek API：
+```python
+import requests
+api_key = open("/home/simon/.hermes/.env").read()  # 解析DEEPSEEK_API_KEY
+resp = requests.post("https://api.deepseek.com/v1/chat/completions", json=payload, headers=headers, timeout=180)
+```
+
+**API Key获取方式**：
+- 文件：`/home/simon/.hermes/.env`，字段：`DEEPSEEK_API_KEY=sk-xxx`
+- 文件：`/home/simon/.hermes/secrets.env`，同上
+- 模型名：`deepseek-chat`（不是`deepseek-v4-pro`，后者在API端不存在）
+- Base URL：`https://api.deepseek.com/v1/chat/completions`
+
+**注意**：讯飞端点(`maas-api.cn-huabei-1.xf-yun.com`)的模型名与DeepSeek官方不同，`deepseek-v4-pro`在讯飞端点可能返回`Model Not Found`。
+
+### DeepSeek输出无限循环陷阱（2026-05-12 教训）
+
+**现象**：当prompt中包含长列表（如文件扩展名列表）时，DeepSeek会陷入无限重复循环，输出被截断且内容无效。
+
+**示例**：prompt中包含"拦截扩展名：.py .js .ts ..."的完整列表，DeepSeek开始重复输出".py-version .js-version ..."直到max_tokens耗尽。
+
+**规避方法**：
+1. **不要在prompt中包含长列表**——用"等"或"等常见代码文件扩展名"代替完整列表
+2. **限制max_tokens**——设为4000而非8000，减少浪费
+3. **精简prompt**——每点限制200字以内，避免触发重复生成模式
+4. **分段调用**——复杂问题拆成多个精简prompt，而非一个大prompt
+
+## 死胡同自动触发（2026-05-12新增，已落地）
+
+当Hermes在执行代码任务时陷入死胡同，course-correct插件v6.0会自动调用DeepSeek做方案重评估，而不需要主人手动触发。
+
+**实现位置**：`plugins/course-correct/__init__.py` → `_trigger_deepseek_deadend_review()`
+
+**触发信号**（任一即触发，由`_check_deadend_pattern()`检测）：
+- 同一文件连续被修改3次（修补模式）
+- 同一错误连续出现2次（方向性错误）
+- 最近5次工具调用都是修补性质（patch/terminal修bug）
+- MCP/SDK调用失败后重试超过1次（应立即降级而非重试）
+- 同一技术方向尝试超过2次仍未解决
+
+**触发后流程**：
+1. 收集当前失败记录（最近5次工具调用的参数和结果）
+2. 用**对抗头脑风暴模式**（`--mode brainstorm-attack`）调DeepSeek
+3. Prompt模板：
+   ```
+   当前任务：[任务描述]
+   当前方案：[正在使用的技术路径]
+   失败记录：[最近N次失败的详细信息]
+   请挑战当前方案的假设，提出至少2个根本不同的替代方案。
+   ```
+4. DeepSeek返回替代方案后，评估并选择新方向
+5. 如果DeepSeek也确认当前方案可行（只是实现细节问题），则降低重试次数限制为1次
+
+**与鲁班死胡同防御协议的关系**：本节是鲁班SKILL.md中"死胡同防御协议"的方案3（DeepSeek自动论证）的具体实现规范。
+
 ## 支持文件
 
 - `scripts/ds_review_runner.py` — 5模式runner脚本，支持--mode/--model/--effort/--hermes-file参数

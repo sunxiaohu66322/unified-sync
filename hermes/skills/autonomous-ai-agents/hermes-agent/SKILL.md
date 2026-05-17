@@ -330,6 +330,25 @@ Edit with `hermes config edit` or `hermes config set section.key value`.
 | `agent` | `max_turns` (90), `tool_use_enforcement` |
 | `terminal` | `backend` (local/docker/ssh/modal), `cwd`, `timeout` (180) |
 | `compression` | `enabled`, `threshold` (0.50), `target_ratio` (0.20) |
+
+**⚠️ Compression threshold vs compression model context mismatch**: When `compression.threshold × main_model_context_length > compression_model_context_length`, the system auto-lowers the threshold every session and emits a warning. Example: main model 1M context + threshold 0.5 = 500K trigger, but compression model (MiniMax-M2.7-highspeed) only has 204.8K context → can't fit 500K of conversation to summarize it. **Fix**: set `threshold` so that `threshold × main_context ≤ compression_model_context`. For MiniMax-M2.7-highspeed (204.8K) + 1M main model: `threshold: 0.20` (triggers at 200K, fits in 204.8K). This is a real functional issue, not just a cosmetic warning — compression physically can't run if the content exceeds the compression model's context window.
+
+**⚠️ Model switch cross-validation checklist** (2026-05-13): When changing the main model in `model.default` or `model.provider`, verify ALL dependent configs:
+
+```bash
+# Extract all model references to check for conflicts
+grep -n "model:\|provider:\|context_length\|threshold" ~/.hermes/config.yaml | head -40
+```
+
+Checklist:
+1. **Compression math**: `threshold × new_main_context_length` must be ≤ compression model's context. If main model context changes (e.g. 200K → 1M), threshold must be recalculated.
+2. **Delegation config**: delegation.model must NOT include base_url/api_key (provider branch resolves them).
+3. **Auxiliary models**: vision, compression, session_search — verify provider and model are valid.
+4. **MiniMax model name casing**: `MiniMax-M2.7-highspeed` (lowercase h), NOT `Highspeed`.
+5. **Fallback providers**: check `fallback_providers` list references existing provider definitions.
+6. **Gateway restart**: all config changes require `hermes gateway restart` to take effect.
+
+**User preference**: When fixing config issues, batch ALL fixes together before restarting. Don't do incremental "fix → restart → fix → restart" cycles. The user explicitly complained about this pattern.
 | `display` | `skin`, `tool_progress`, `show_reasoning`, `show_cost` |
 | `stt` | `enabled`, `provider` (local/groq/openai/mistral) |
 | `tts` | `provider` (edge/elevenlabs/openai/minimax/mistral/neutts) |
@@ -382,10 +401,21 @@ Full config reference: https://hermes-agent.nousresearch.com/docs/user-guide/con
 | OpenCode Zen | API key | `OPENCODE_ZEN_API_KEY` |
 | OpenCode Go | API key | `OPENCODE_GO_API_KEY` |
 | Qwen OAuth | OAuth | `hermes login --provider qwen-oauth` |
+| Xiaomi MiMo | API key | `XIAOMI_API_KEY` |
 | Custom endpoint | Config | `model.base_url` + `model.api_key` in config.yaml |
+| XFYun (iFLYTEK) | API key | `XFYUN_API_KEY` — custom provider plugin at `~/.hermes/plugins/model-providers/xfyun/` (user-level, upgrade-safe) |
 | GitHub Copilot ACP | External | `COPILOT_CLI_PATH` or Copilot CLI |
 
 Full provider docs: https://hermes-agent.nousresearch.com/docs/integrations/providers
+
+**MiMo-V2.5 migration**: See `references/mimo-v2.5-migration.md` for the full phased rollout plan. **ROLLED BACK 2026-05-13** — MiMo primary consumed 1/4 monthly quota in <1hr. **MiMo optimal positioning (2026-05-14)**: After DeepSeek two-round analysis, MiMo should NOT be vision-only (user rarely reads images = wasted Credits). Recommended dual-core positioning: (1) **delegate_task → MiMo-V2-Pro** (Agent/Tool Use ≈ Sonnet 4.6, core strength), (2) **compression → MiMo-V2-Omni** (1M context, threshold >100K only), (3) **web_extract → MiMo-V2-Omni** (long-context extraction). Monthly estimate: 75M-120M Credits (60-80% of quota). **Credits will NOT be fully consumed — that's OK.** Forcing consumption to "use up" the quota is itself wasteful; real usage drives real value. MiniMax retained as fallback. **Model naming**: `mimo-v2-pro` for delegation (2 Credits/token), `mimo-v2-omni` for compression/web_extract (1 Credit/token). Token Plan API uses `mimo-v2-pro`/`mimo-v2-omni` model IDs (NOT `mimo-v2.5-pro` which is a different, newer model). See `references/mimo-optimal-positioning.md` for full analysis, Credit pricing, API config, and implementation checklist. See `references/mimo-production-log.md` for the original rollback experience and procedure.
+
+**⚠️ xfyun modelId is an interface ID, NOT a model name**: `astron-code-latest` is the fixed modelId in Hermes config. The actual model behind it is swapped by the user in the xfyun backend console. Do NOT try to track which specific model is active — Hermes config always uses `astron-code-latest` regardless. This means when xfyun changes the underlying model's capabilities (e.g. output token limits), the provider-specific hacks in `chat_completions.py` may need adjustment, but the config stays the same.
+
+**⚠️ Voice input provider name confusion**: User uses voice input, so provider names get misrecognized. Known pitfalls:
+- "字谱" (zìpǔ) → likely means "智谱" (zhìpǔ, Zhipu/GLM) OR could be misrecognized for 讯飞 (xùnfēi/xfyun) — check context
+- 讯飞 (xfyun) and 智谱 (Zhipu) are DIFFERENT companies — xfyun = iFlytek (SparkDesk), Zhipu = GLM. Never confuse them
+- When user says a provider name that doesn't make sense in context, ask to confirm which provider they mean
 
 ### Toolsets
 
@@ -614,6 +644,14 @@ terminal(command="tmux new-session -d -s resumed 'hermes --resume 20260225_14305
 - **Tools/skills:** `/reset` starts a new session with updated toolset
 - **Config changes:** In gateway: `/restart`. In CLI: exit and relaunch.
 - **Code changes (plugin, run_agent.py, etc.):** MUST restart the gateway process — `hermes gateway run --replace` or `sudo hermes gateway restart`. Python modules are loaded once at startup; file edits are NOT hot-reloaded.
+
+**⚠️ User debugging preference — "从根源上解决"** (2026-05-13): The user explicitly requires fixing root causes, NOT suppressing symptoms. When encountering a warning or error:
+1. **Don't just silence the warning** — understand WHY it fires
+2. **Fix the root cause** — e.g., compression threshold mismatch → recalculate threshold, don't just add `--quiet` or ignore the warning
+3. **Validate the fix end-to-end** — verify the system actually works after fixing, not just that the warning disappears
+4. **Batch all related fixes** before restarting — don't do "fix one thing → restart → find another → restart again"
+
+This is a first-class preference, not optional. If you find yourself suggesting to "just ignore" or "suppress" a warning, stop and investigate the root cause first.
 - **⛔ Critical verification after code changes:** Don't just check the file content — check the running process is actually using the new code:
   1. Restart gateway: `hermes gateway run --replace`
   2. Check logs for version-specific registration messages: `grep 'plugin-name' ~/.hermes/logs/agent.log | tail -3`
@@ -701,10 +739,30 @@ For the full debugging walkthrough (proxy 502, systemd setup, API testing), see 
 - **Slack bot only works in DMs**: Must subscribe to `message.channels` event. Without it, the bot ignores public channels.
 - **Windows HTTP 400 "No models provided"**: Config file encoding issue (BOM). Ensure `config.yaml` is saved as UTF-8 without BOM.
 - **Telegram bot silent in groups**: Two causes: (1) **Group Privacy mode** is ON by default — Bot can only receive `/commands` and `@mentions`, not all messages. Fix via @BotFather: `/mybots` → select bot → Bot Settings → Group Privacy → Turn off. Verify with `getMe` API: `can_read_all_group_messages` must be `true`. (2) **`require_mention`** config default is `false`, but if set to `true`, Bot only responds when @mentioned or replied to. For forum/group chats where Bot should respond to everything, set `require_mention: false` and add the chat ID to `free_response_chats`.
-- **Telegram forum (topic) groups**: Forum groups require `message_thread_id` for sending messages. Sending without thread_id returns `TOPIC_CLOSED`. Each topic has its own thread_id; Hermes maps them to separate sessions. Known thread IDs must be discovered via `getUpdates` or from past session data. The `chat_id` in config should be the group's supergroup ID (e.g. `-1003634907016`), not a DM chat ID.
+- **Telegram forum (topic) groups**: Forum groups require `message_thread_id` for sending messages. Sending without thread_id returns `TOPIC_CLOSED`. Each topic has its own thread_id; Hermes maps them to separate sessions. Known thread IDs must be discovered via `getUpdates` or from past session data. The `chat_id` in config should be the group's supergroup ID (e.g. `-1003634907016`), not a DM chat ID. **send_message target format for forum topics**: `telegram:-100<group_id>:<topic_id>` — note the `-100` prefix before the group ID. For example, group `3634907016` with topic `10539` → `telegram:-1003634907016:10539`. Do NOT use `telegram:-1001...` (extra digit) or `telegram:3634907016:10539` (missing `-100` prefix).
 - **Telegram `can_read_all_group_messages: false`**: This BotFather setting CANNOT be changed via API — it requires manual @BotFather interaction. After changing it, the Bot must be **removed and re-added** to the group for the change to take effect on existing groups.
 
 For full Telegram group recovery workflow (config changes, forum topic handling, BotFather steps, session mapping), see `references/telegram-group-recovery.md`.
+
+### ⚠️ MiniMax API model names are case-sensitive
+
+MiniMax API (via `https://api.minimaxi.com/anthropic`) treats model names as case-sensitive. `MiniMax-M2.7-Highspeed` (capital H) returns HTTP 400 "unknown model", while `MiniMax-M2.7-highspeed` (lowercase h) works fine. This was the root cause of 叔大 (electronic_court.shuda) consistently failing with HTTP 400 and falling back to astron-code-latest via xfyun.
+
+**Diagnosis**: Check all `model:` fields in config.yaml for inconsistent casing:
+```bash
+grep -n "MiniMax" ~/.hermes/config.yaml | grep -i "highspeed"
+```
+
+**Rule**: All MiniMax model names in config.yaml must use lowercase `highspeed`:
+```yaml
+# ✅ Correct
+model: MiniMax-M2.7-highspeed
+
+# ❌ Wrong — returns HTTP 400
+model: MiniMax-M2.7-Highspeed
+```
+
+This applies to all MiniMax model name variants. When copying config between sections (auxiliary, compression, electronic_court, fallback_providers), always verify the exact casing matches what the API accepts.
 
 ### Auxiliary models not working
 If `auxiliary` tasks (vision, compression, session_search) fail silently, the `auto` provider can't find a backend. Either set `OPENROUTER_API_KEY` or `GOOGLE_API_KEY`, or explicitly configure each auxiliary task's provider:
@@ -766,6 +824,18 @@ grep -i "budget_exhausted\|iteration budget" ~/.hermes/logs/agent.log | tail -5
 
 For full internals (class definition, loop logic, refund mechanism), see `references/iteration-budget-internals.md`.
 
+### Agent appears stuck / not responding to messages or Ctrl+C
+
+**Symptom**: Agent is executing a tool (especially `patch_tool`) and ignores all user messages, steer, queue, and Ctrl+C. The tool preview shows something like `🔧 preparing patch…` for 30+ seconds with no way to interrupt.
+
+**Root cause**: `file_tools.py` (patch, read_file, write_file, search) do NOT check `is_interrupted()` during execution. Other tools (terminal, browser, code_execution, web, MCP, vision) all check it. When a file tool blocks, the interrupt signal is invisible to it — it must run to completion before the agent loop can process the interrupt.
+
+**Steer message loss**: `clear_interrupt()` sets `_pending_steer = None`, so if you steer then Ctrl+C, the steer text is discarded.
+
+**Workaround**: Press Ctrl+C twice within 2 seconds to force exit. The second press triggers `event.app.exit()` which exits the prompt_toolkit event loop. Note: the Python thread running the tool may continue in the background until it completes naturally.
+
+**Fix needed**: Add `is_interrupted()` checks to `file_tools.py` at key points (before file locking, before patch/read/write operations). See `references/interrupt-mechanism-blindspot.md` for full architecture, diagnosis commands, and proposed fix.
+
 ### CJK (Chinese/Japanese/Korean) Token Estimation Bug
 
 **⚠️ Known bug affecting Chinese conversations.** `estimate_tokens_rough()` in `agent/model_metadata.py` uses `len(text)/4` which underestimates CJK text by 4-8x. This causes:
@@ -781,6 +851,8 @@ For full internals (class definition, loop logic, refund mechanism), see `refere
 **Same bug exists in Claude Code** (`src/services/tokenEstimation.ts` line 203) — no CJK adjustment in `roughTokenCountEstimation()`.
 
 For full analysis, fix code, and prioritized optimization audit (P0-P5), see `references/cjk-token-estimation-and-optimization-audit.md`.
+
+**Current status (v0.13.0, 2026-05-15)**: CJK patch applied to `agent/model_metadata.py` — `_estimate_text_tokens()` with `estimate_tokens_rough` alias. Feature flag: `HERMES_CJK_AWARE_ESTIMATOR=0` to disable. Short text (<200 chars) falls back to original `len/4` estimate. **This is a source-code patch that must be re-injected after each upgrade.**
 
 ### `finish_reason='length'` truncation / tool calls failing
 When the model's output exceeds its real-world output capacity (NOT the API `max_tokens` parameter), tool-call arguments get truncated to invalid JSON. Completion repair retries hit the same cap and also fail. This is most common with **xfyun/astron-code-latest** (real cap ~800-1000 tokens despite API accepting 131072).
@@ -928,6 +1000,14 @@ For provider-specific output token limits (xfyun cap at 8192, continuation boost
 For the Sessions API (auth, endpoints, data schema, CLI resume timestamp bug) and the Memory Steward architecture (real-time + daily batch memory extraction from session history), see `references/sessions-api-and-memory-steward.md`.
 
 For the iteration budget mechanism (IterationBudget class, "工具调用预算耗尽" error, grace call, refund, config tuning), see `references/iteration-budget-internals.md`.
+
+For the MiMo-V2.5 migration plan (replacing xfyun primary model, provider configuration, token parameter adjustments, phased rollout, stability risks from DeepSeek adversarial review), see `references/mimo-v2.5-migration.md`. **Note: MiMo primary was rolled back on 2026-05-13 due to cost (1/4 monthly quota in <1hr).** After DeepSeek two-round analysis (2026-05-14), MiMo's optimal positioning is: delegate_task (MiMo-V2-Pro) + compression (MiMo-V2-Omni) + web_extract (MiMo-V2-Omni). See `references/mimo-optimal-positioning.md` for the full analysis. For the original production experience, rollback procedure, and model stack decisions, see `references/mimo-production-log.md`.
+
+For the v0.12→v0.13 upgrade procedure, custom modification inventory (xfyun provider plugin, CJK patch, exit title, phoenix_full compatibility), and pitfalls encountered, see `references/v0.12-to-v0.13-upgrade.md`.
+
+For Phoenix (不死鸟) upgrade procedure, version compatibility, and file locations, see `references/phoenix-upgrade.md`.
+
+For the interrupt mechanism blind spot (file tools don't check is_interrupted, causing stuck sessions), see `references/interrupt-mechanism-blindspot.md`.
 
 For the terminal tool execution pipeline (call chain, extension points for command rewriting/output filtering, RTK integration analysis), see `references/terminal-tool-pipeline.md`.
 

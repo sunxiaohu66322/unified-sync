@@ -1,7 +1,7 @@
 ---
 name: task-closure-guard
-version: "4.2"
-description: 任务束系统v4.2+ASCII — 持续监控+反跑偏+智能预算+三层可见性保障。7大机制：每轮精简注入、自适应心跳、阶梯预算+检查点、防御性plugin、三层归档、stale检测、版本化schema。v4.2：[TaskTreeReport]每轮注入，Track2文件每轮更新，cronjob每5分推Telegram。视觉框用纯ASCII(+--|)非Unicode，Windows SSH兼容。
+version: "4.2.1"
+description: 任务束系统v7 — 按需查询+大白话汇报。口令触发（说"任务进度"/"task status"时查询），不再自动轰炸。查询脚本：python3 ~/.hermes/task_trees/task_progress.py、阶梯预算+检查点、防御性plugin、三层归档、stale检测、版本化schema。v4.2：[TaskTreeReport]每轮注入，Track2文件每轮更新。⚠️ 自动推送cronjob已暂停(v4.2.1)，改为按需口令触发。视觉框用纯ASCII(+--|)非Unicode，Windows SSH兼容。
 triggers:
   - after_subtask_report
   - before_session_end
@@ -13,6 +13,9 @@ aliases:
   - 任务树
   - 收束主任务
   - 收束任务
+  - 任务进度
+  - task status
+  - 看进度
 ---
 
 # 任务闭环守卫 v2
@@ -23,6 +26,25 @@ aliases:
 2. **解决完后不是立刻回主任务**，而是按层级从叶子到根逐层收束
 3. **所有层级都要追踪**：主任务→分支→分支的分支，不能漏
 4. **任务没完成就不能停**，每次汇报后必须自检
+5. **做完必须汇报**：任何项目/任务完成后，必须用大白话汇报四要素（做了什么、改了什么、整体状态、还剩什么），禁止默默挂那不说
+6. **任务聚焦铁律（V1 2026-05-14）**：
+   - 每对话必明主任务，一切行动围绕主任务
+   - 分任务做完必须回归主任务，不能漂移到无关的事上
+   - 任务丢失/不确定主任务时必须停下来问主人，**禁止瞎做**
+   - 持续用本技能规划路线，每一步都知道自己在任务树的哪个位置
+   - 每完成一个分任务，自检：跟主任务什么关系？下一步往哪？是否还在主线上？
+
+## 按需查询（v7新增）
+
+**口令触发**：当用户说"任务进度"/"task status"/"看进度"时，执行：
+```bash
+python3 ~/.hermes/task_trees/task_progress.py [session_id]
+```
+- 无参数：查询所有活跃lineage + 最近归档
+- 指定session_id：查询该会话的任务树
+- 输出包含：会话ID、总任务/完成数、子任务树（缩进显示状态）
+
+**不再自动推送**。cronjob `45ee36eb2129` 已暂停。主人要看进度时才查。
 
 ## 层级收束模型（依赖驱动）
 
@@ -177,6 +199,9 @@ id命名体现层级关系，从id就能看出父子关系。
 - ❌ todo列表过时（状态不更新）
 - ❌ 只汇报子任务完成，不检查兄弟任务和父任务
 - ❌ 自行添加用户从未要求的任务到待办列表——只追踪用户明确提出的任务，不要因为发现某个系统"状态不好"就自作主张加任务
+- ❌ 做着A任务发现B问题，追B追C追D，忘了A才是主任务（任务漂移）
+- ❌ 不确定主任务是什么时继续瞎做，做了半天不知道在干什么（任务丢失不问）
+- ❌ 分任务完成后不自检是否该收束回主任务，直接跳到下一个分任务
 
 ## 示例
 
@@ -407,23 +432,42 @@ task-tree-sync plugin v3.2通过`pre_llm_call` hook实现**每轮**被动触发�
 
 **效果**: 500轮 ≈ 500次高成本操作轮次，几乎所有日常工作工具免费。任务耗尽问题基本解决。
 
-### 持久化存储现状（2026-05-11 21:21 更新）
+### 持久化存储现状（2026-05-13 更新）
 
 **v4.2 plugin已部署、加载并实际运行。** 每轮创建lineage、注入状态、归档空壳均正常工作。
 
 | 层 | 状态 | 说明 |
 |---|---|---|
-| task-tree-sync plugin v4.2 | ✅ 运行中 | gateway PID 1394830 (05-11 21:09启动), hooks已注册 |
-| Daemon | ✅ 运行中 | PID 2578377, 5月9日启动, 2天+ uptime |
-| JSON lineage文件 | 10活跃+208归档 | 绝大多数是cron会话空壳，30天清理生效(222→208) |
-| 有实际任务树的lineage | 0个 | 所有活跃lineage均为1节点空壳 |
-| Telegram推送 | ❌ 不可用 | 平台未连接，cronjob推送静默失败。send_message返回"No home channel set for telegram" |
+| task-tree-sync plugin v4.2 | ✅ 运行中 | hooks已注册 |
+| Daemon | ✅ 运行中 | 5分钟扫描 |
+| JSON lineage文件 | 5活跃+1归档 | 218空壳已清理(2026-05-13)，仅保留1个4节点归档 |
+| 有实际任务树的lineage | 0个 | 所有5个活跃lineage均为1节点空壳（2026-05-15确认） |
+| Telegram推送 | ⛔ 已暂停 | cronjob 45ee36eb2129 已暂停，主人要求改为按需口令触发 |
+| 鲁班监控推送 | ⛔ 已暂停 | cronjob ef3819818733 已暂停 |
 | resume_lineage() | 报错 | `cannot access local variable 'tree' where it is not associated with a value` |
 
 **核心发现：所有lineage都是空壳**。Plugin正确创建session-bound根lineage，但用户会话中从未使用todo工具创建实际任务，导致所有lineage只有1个根节点就被归档。这不算bug——系统按设计工作，但意味着**任务树追踪的价值取决于用户/agent主动使用todo工具**。
 
 **自检命令速查**：见 `references/health-check-commands.md`
 **Cron健康检查脚本**：`scripts/cron-health-check.py` — 扫描活跃/归档lineage数、daemon状态、最新lineage概览，输出ASCII报告。适合cron job调用。
+
+### ⛔ Pitfall: 自动推送cronjob被主人明确拒绝（v4.2.1 已暂停）
+
+**发现时间**：2026-05-13
+
+**症状**：主人收到每5分钟的空壳报告（"系统已激活，使用todo工具创建任务"），明确表示"这种消息的意义是什么？有必要吗？"和"直接不用发这种东西"。
+
+**根因**：
+1. 所有lineage都是空壳（1节点pending），报告内容无实际任务信息
+2. 报告格式不含会话ID、总任务数、子任务进度——主人说"完全看不出整个对话的总任务和子任务的进度，也看不到对话的ID"
+3. 自动轰炸模式本身就是问题——主人要求按需查询
+
+**修复**：
+- 暂停cronjob `45ee36eb2129`（任务树状态推送）和 `ef3819818733`（鲁班监控报告）
+- 清理218个空壳lineage（10活跃+207归档，仅保留1个4节点归档）
+- 改造方向：口令触发（主人说"任务进度"才发）+ 报告内容必须含会话ID/总任务数/子任务进度
+
+**教训**：**监控报告的价值取决于内容质量，不是推送频率**。空壳报告每5分钟推一次=噪音轰炸，不如不推。按需触发+高质量内容才是正确方向。
 
 ### ⛔ Pitfall: 空壳lineage堆积（v4.2实测发现）
 
@@ -446,6 +490,7 @@ task-tree-sync plugin v3.2通过`pre_llm_call` hook实现**每轮**被动触发�
 - 可考虑空壳lineage不归档直接删除（无信息价值）— 归档从40(05-09)暴涨到222(05-10)，30天清理生效后降至208(05-11)，但空壳仍以~10/小时速度产生
 - 或空壳lineage在on_session_end时直接删除而非归档
 - **30天清理确认有效**：222→208，说明archive/自动清理机制正常工作
+- **2026-05-13 手动清理**：218个空壳已全部删除（10活跃+207归档），仅保留1个4节点归档
 
 ### ⛔ Pitfall: Plugin代码修改后必须重启Gateway
 
@@ -527,6 +572,8 @@ pre_llm_call → _build_compact_injection() → _ensure_session_lineage()
 
 **额外保障**：cronjob job_id=`45ee36eb2129`，每5分钟扫描+推送Telegram。
 
+**⚠️ 2026-05-13 主人明确要求暂停自动推送**：cronjob `45ee36eb2129`（任务树状态推送）和 `ef3819818733`（鲁班监控报告）均已暂停。原因：自动推送内容是空壳报告（"系统已激活，使用todo工具创建任务"），无实际价值，纯粹噪音。主人要求改为**按需口令触发**——只有当主人说"任务进度"/"task status"等口令时才生成报告，不要自动轰炸。报告内容必须包含：会话ID、总任务数/完成数、每个子任务状态。
+
 **⚠️ Telegram推送当前不可用**（2026-05-11 21:21实测）：`send_message(action='send', target='telegram')` 返回 `No home channel set for telegram to determine where to send the message. Either specify a channel directly with 'telegram:CHANNEL_NAME', or set a home channel via: hermes config set TELEGRAM_HOME_CHANNEL <channel_id>`。需先配置Telegram bot连接并设置home channel后Track B才能真正工作。
 
 **关键教训**：
@@ -571,7 +618,58 @@ pre_llm_call → _build_compact_injection() → _ensure_session_lineage()
 
 **通用规则**：任何需要跨终端可见的输出框，必须使用纯ASCII字符（+、-、|、=），不要使用Unicode画线字符（╭╮╰╯│─）。Emoji通常可以保留（Windows 10+ SSH支持UTF-8 emoji传递）。
 
-### ⛔ Pitfall: systemctl --user 在cron环境中不可用
+### ⛠️ Session快速审计技巧（2026-05-15实测）
+
+**场景**：需要快速了解今天所有会话在做什么，不想逐个session_search。
+
+**方法**：直接读session JSON文件，提取首条用户消息（跳过resume/cron/compaction噪音）：
+
+```bash
+for f in $(ls -t ~/.hermes/sessions/session_YYYYMMDD_*.json | grep -v cron | grep -v request_dump); do
+    sid=$(basename $f .json | sed 's/session_//')
+    msg=$(python3 -c "
+import json
+with open('$f') as fh: data = json.load(fh)
+for m in data.get('messages',[]):
+    if m.get('role') != 'user': continue
+    c = m.get('content','')
+    if isinstance(c, list): c = ' '.join([x.get('text','') for x in c if isinstance(x,dict)])
+    s = c.strip()
+    # 跳过噪音
+    if any(s.startswith(p) for p in ['Resume this','[IMPORTANT','[CONTEXT COMPACTION','[Your active task','[Phoenix','Review the conversation',\"You've reached the maximum\"]): continue
+    if len(s) < 10: continue
+    print(s[:200]); break
+" 2>/dev/null)
+    [ -n "$msg" ] && echo "$sid | $msg"
+done | head -30
+```
+
+**关键**：同一任务会产生大量resume子会话，需要按首条消息去重归类。比如今天8个会话都在做"Hermes质检"，实际是1个任务8次尝试。
+
+### ⛔ Pitfall: Telegram interrupt机制导致任务做到一半丢失（2026-05-13发现）
+
+**症状**：任务做到一半突然停了，新消息启动了全新轮次，之前的进度全部丢失。主人问"为什么做着做着就停了？"
+
+**根因**：Telegram平台的 `busy_input_mode` 默认为 `"interrupt"`。当主人在Telegram发新消息时：
+1. 正在运行的agent被强杀（`running_agent.interrupt()`）
+2. 当前轮次的所有未完成工作丢失
+3. 新消息启动全新agent轮次，没有机制恢复被中断的任务
+4. 被打断的agent甚至来不及汇报"我做到哪了"
+
+**关键代码路径**：
+- `gateway/run.py` 第1958行：`running_agent.interrupt(event.text)` — 直接打断
+- `gateway/run.py` 第819行：`_busy_input_mode: str = "interrupt"` — 默认配置
+
+**这不是"忘了继续做"，是agent被物理杀死了**——跟CLI模式完全不同，CLI没有interrupt机制，任务会一直跑到完。
+
+**缓解方案**（按优先级）：
+1. **改 `busy_input_mode` 为 `queue`**：新消息排队等当前任务完成再处理（最快见效）
+2. **中断时自动保存进度**：被interrupt时把当前任务状态写入任务树
+3. **新消息先检查未完成任务**：有则先恢复再处理新消息
+
+**主人原话**："之前我的Hermes系统做着做着它会一直把任务做完的。刚才处理这个任务为什么会做到一半停下来？那也不应该停下来，应该有其他的补救问题把这个问题处理完以后，然后再去处理其他问题。"
+
+**教训**：**interrupt ≠ 暂停，interrupt = 杀进程**。被打断后没有任何自动恢复机制，这是系统级缺陷。
 
 **发现时间**：2026-05-10 09:52
 
@@ -625,6 +723,8 @@ file_counts = {f: c for f, c in file_counts.items()
 - [x] **v4.2+ASCII格式修复**：Unicode画线(╭╮╰╯)→纯ASCII(+--|)，Windows PowerShell SSH兼容
 - [x] **Luban drift白名单**：plugins/runtime/config/目录不算drift，开发迭代不被误拦截
 - [x] **Cronjob推送**：job_id=`45ee36eb2129`，每5分钟→Telegram（⚠️ Telegram平台未连接，推送静默失败）
+- [x] **⚠️ 2026-05-13 自动推送cronjob已暂停**：主人明确反对自动轰炸式推送，要求改为按需口令触发。cronjob `45ee36eb2129`(任务树)和`ef3819818733`(鲁班监控)均已暂停。218个空壳lineage已清理。
+- [ ] **按需查询机制**：需改造为口令触发模式（主人说"任务进度"才生成报告），报告必须含会话ID/总任务数/子任务进度
 - [ ] **Cronjob模型修正**：当前cronjob用`deepseek-chat/deepseek`，但本skill文档明确说MiniMax API接入。需改为MiniMax provider
 - [ ] **Telegram平台连接**：需配置Telegram bot后Track B才能真正推送
 - [ ] post_tool_call的todo→node映射bug修复（title匹配fallback不够可靠）
@@ -644,21 +744,59 @@ file_counts = {f: c for f, c in file_counts.items()
 3. 交叉验证Sessions API摘要与实际会话内容
 4. 整理输出：未完成任务清单（含会话ID、进度、接续命令）+ 已完成任务报告
 
-**输出格式要求**（主人2026-05-11纠正："太笼统了，原始任务和子任务都没标清楚"）：
+**输出格式要求**（主人2026-05-11纠正："太笼统了，原始任务和子任务都没标清楚"；2026-05-12补充："你别光报一个号码，你要告诉我这个任务是什么任务"）：
 - 每个任务必须包含三部分：
   1. **大白话说明**：用通俗语言说清楚"这个任务到底是干什么的"，不要只写技术术语
   2. **原始任务+子任务拆解**：用checkbox列出每个子任务完成/未完成状态，卡住的要标明卡在哪
-  3. **会话ID + 进度% + 接续命令**（`hermes -c "续跑：..."`格式）
+  3. **任务ID + 会话ID + 进度% + 接续命令**（`hermes -c "续跑：..."`格式）
+- **禁止只报数字/ID**：光写"6cb96463... pending"毫无信息量，必须同时写明任务名称、在做什么、当前状态
 - 已完成任务：也要有大白话说明+子任务完成情况，不能只写一行标题
 - 优先级排序说明
-- **反面教材**：只写"WinRM修复 40%"，不说是干什么的、有哪些子任务——主人看了不知道这是啥
+- **反面教材1**：只写"WinRM修复 40%"，不说是干什么的、有哪些子任务——主人看了不知道这是啥
+- **反面教材2**：只写"6f7595fc... pending | 节点:1"——主人说"全是白费"，不知道这任务在干嘛
 - **正面示范**：写清"WinRM远程控制修复——从Linux远程管Windows靠WinRM，现在端口不通了管不了。子任务：诊断根因✓、修复脚本已传✓、本地执行❌（SSH传脚本+号被吃掉）"
 
-**已知未完成任务分类**（2026-05-11盘点，共9项）：
-- P0: Phoenix路由覆盖子agent模型(T1)、WinRM修复(T3)
-- P1: Phoenix融合架构(T7)、豆包CDP(T6)
-- P2: 任务树完善(T8)、AI自我检查(T4)、DeepSeek对弈(T5)
-- P3: Windows安全(T2)、STT改进(T9)
+**已知未完成任务分类**（2026-05-15 全面盘点，8大类20+子项）：
+
+### A. 抖店数据采集系统（核心业务）
+- A-1~6: 采集核心✓、数据库✓、看板✓、Cookie保活✓、浏览器管理✓、CDP⚠️
+- A-7: ❌ 按店铺标签区分（主人5月14日多次追问未解决）
+- A-8: ❌ 数据库查看器未部署
+
+### B. 豆包问答自动化
+- B-1~2: ⚠️ DOM改版修复进行中（send_and_wait死循环）
+- B-3~6: 抖音下载✓、STT✓、聊天分析✓、健康自检✓
+
+### C. Hermes系统升级质检（5月15日主任务）
+- C-1~4: ⚠️ 至少8个会话反复尝试，每次被interrupt
+
+### D. 任务树系统
+- D-1~2: Plugin v4.2✓、Daemon✓
+- D-3: ⚠️ 5个活跃lineage全是1节点空壳
+- D-5: ❌ 按需查询机制未实现
+- D-6: ⛔ Telegram推送不可用
+- D-7: ❌ resume_lineage()报错
+
+### E. Phoenix不死鸟系统
+- E-1~4: 核心✓、L1✓、L2✓、抗体✓
+- E-5: ⚠️ Phoenix路由覆盖子agent模型问题(P0)
+
+### F. 跨Agent状态共享(Opal方案)
+- F-1~3: ❌ 5月14日晚开始分析，被interrupt后未接续
+
+### G. 抖店知识库 — ✅ 全部运行
+### H. InfoRadar信息雷达 — ✅ 主引擎运行，旧YouTube/博主cron已暂停
+
+### 旧版9项盘点对照（2026-05-11）
+- P0 T1 Phoenix路由覆盖子agent → E-5，未修
+- P0 T3 WinRM修复 → 已改用SSH+WMI方案，✅
+- P1 T7 Phoenix融合架构 → C-2关联，待评估
+- P1 T6 豆包CDP → A-6，部分可用
+- P2 T8 任务树完善 → D-5/D-6，未完成
+- P2 T4 AI自我检查 → 未完成
+- P2 T5 DeepSeek对弈 → ✅ 技能已部署
+- P3 T2 Windows安全 → 未完成
+- P3 T9 STT改进 → 未完成
 
 **关键文件路径速查**：
 ```
@@ -706,3 +844,4 @@ Config: `~/.hermes/config.yaml` → plugins.enabled 列表中需包含 `task-tre
 - `references/hermes-plugin-hooks.md` — Hermes plugin hook API参考（pre_llm_call等）
 - `references/pre-llm-call-architecture.md` — pre_llm_call hook源码分析：每轮调用、注入方式、临时性、对plugin的影响
 - `references/delegate-task-401-debug-history.md` — delegate_task子agent 401认证失败调试历史（核心卡点，跨3+会话未解决）
+- `references/telegram-interrupt-and-task-recovery.md` — 🔴 Telegram interrupt机制导致任务中断丢失的根因分析与恢复方案

@@ -141,6 +141,110 @@ python3 ~/.hermes/audit/upgrade_auditor.py assess \
 
 旧对话做的是"检测漂移→改回来"（防御），新对话做的是"检测破坏→拦截阻止"（保守）。两者都不对——用户要的是"评估融合→建议方案"（拥抱改变）。合并时保留共用的基础设施（collector、baseline、daily），重写核心逻辑（auditor、plugin）。
 
+### 4. rsync全量备份超时（2026-05-15升级实测）
+
+`rsync -av ~/.hermes/ /tmp/backup/` 在120s内无法完成（目录太大）。解决方案：只备份关键修改文件（patches/plugins/hooks/config），不备份整个目录。备份脚本：
+```bash
+mkdir -p /tmp/hermes-backup/{patches,plugins,hooks,config}
+cp ~/.hermes/hermes-agent/agent/model_metadata.py /tmp/hermes-backup/patches/
+# ... 只复制已知修改的文件
+```
+
+### 5. 用户级plugin目录（v0.13.0发现）
+
+v0.13.0的`providers/__init__.py`扫描两个目录：
+1. `<source>/plugins/model-providers/<name>/` — 源码内置
+2. `$HERMES_HOME/plugins/model-providers/<name>/` — 用户级，**优先级更高**
+
+用户级plugin放在`~/.hermes/plugins/`下，rsync升级不会覆盖。这是"外挂型"修改的最佳实践——优先用provider plugin替代源码硬改。
+
+### 6. patch工具重复注入问题
+
+使用patch工具的replace模式时，如果`old_string`匹配到多个位置，会产生重复代码。必须：
+- patch后立即`grep -c`验证只有一份
+- 发现重复时用Python `str.replace(old, new, 1)`精确修复
+- 修复后必须`py_compile.compile()`验证语法
+
+## Hermes Agent 升级实操流程
+
+当用户要求升级Hermes时，按此流程执行：
+
+### Step 1: 盘点当前修改
+```bash
+# 检查版本
+hermes --version
+# 检查自定义plugins
+ls ~/.hermes/plugins/model-providers/
+# 检查源码内patch（需要重新注入的）
+grep -l "CJK-aware\|generate_exit_title\|_EXIT_TITLE_PROMPT" ~/.hermes/hermes-agent/agent/*.py ~/.hermes/hermes-agent/gateway/*.py
+# 检查config版本
+grep "_config_version" ~/.hermes/config.yaml
+```
+
+### Step 2: 备份关键文件（不要全量rsync，会超时）
+```bash
+BACKUP=/tmp/hermes-backup-$(date +%Y%m%d)
+mkdir -p $BACKUP/{patches,plugins,config}
+# 只备份已知修改的源码文件
+cp ~/.hermes/hermes-agent/agent/model_metadata.py $BACKUP/patches/
+cp ~/.hermes/hermes-agent/agent/title_generator.py $BACKUP/patches/
+cp ~/.hermes/hermes-agent/gateway/run.py $BACKUP/patches/
+# 备份config
+cp ~/.hermes/config.yaml $BACKUP/config/
+cp ~/.hermes/.env $BACKUP/config/
+```
+
+### Step 3: 克隆新版本
+```bash
+git clone --depth 1 --branch <TAG> https://github.com/NousResearch/hermes-agent.git /tmp/hermes-upgrade
+```
+如果git clone失败（网络问题），用`web_extract`从GitHub releases页面获取源码。
+
+### Step 4: rsync升级（排除venv/git/缓存）
+```bash
+rsync -av --exclude='venv/' --exclude='.git/' --exclude='__pycache__/' /tmp/hermes-upgrade/ ~/.hermes/hermes-agent/
+```
+
+### Step 5: 重新安装
+```bash
+cd ~/.hermes/hermes-agent && source venv/bin/activate && pip install -e .
+```
+
+### Step 6: 重新注入源码内patch
+当前有3处源码内修改，升级后必须重新注入：
+1. **CJK token估算** → `agent/model_metadata.py`（`_estimate_text_tokens` + `estimate_tokens_rough`别名）
+2. **退出标题** → `agent/title_generator.py`（`generate_exit_title` + `_EXIT_TITLE_PROMPT`）
+3. **退出标题调用** → `gateway/run.py`（在`_evict_cached_agent`前调用）
+
+⚠️ 注入后必须验证：
+- `grep -c`确认没有重复代码
+- `py_compile.compile()`确认语法正确
+- `importlib`确认模块可加载
+
+### Step 7: 验证
+```bash
+hermes --version    # 确认新版本
+hermes doctor       # 全面检查
+python3 -c "from agent.model_metadata import estimate_tokens_rough; print('OK')"  # 核心模块
+```
+
+### Step 8: 重启gateway
+```bash
+hermes gateway restart  # 或 hermes gateway run --replace
+```
+**不重启=没升级**，内存里跑的还是旧代码。
+
+### 用户级plugin（升级安全，不需要重新注入）
+| Plugin | 位置 |
+|--------|------|
+| xfyun provider | `~/.hermes/plugins/model-providers/xfyun/` |
+
+### 源码内patch（升级不安全，每次需要重新注入）
+| Patch | 文件 |
+|-------|------|
+| CJK token估算 | `agent/model_metadata.py` |
+| 退出标题 | `agent/title_generator.py` + `gateway/run.py` |
+
 ## 与其他系统的关系
 
 | 系统 | 关系 |

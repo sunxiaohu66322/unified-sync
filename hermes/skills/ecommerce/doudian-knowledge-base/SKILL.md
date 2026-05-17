@@ -1,6 +1,6 @@
 ---
 name: doudian-knowledge-base
-description: 抖店学习中心知识库的爬取、维护和查询——覆盖规则中心、功能中心、课程中心
+description: 抖店知识库统一管理——爬取、维护、查询（三合一搜索：ChromaDB向量+BookStack全文+关键词grep）、变动审计。遇到抖店规则/功能/运营问题必须先查本地知识库再搜网。
 version: 1.1
 ---
 
@@ -39,7 +39,9 @@ version: 1.1
 │   ├── doudian_import_incremental.py # ChromaDB增量入库（courses+tips）
 │   ├── doudian_import_db.py        # 旧入库脚本（仅rules，已废弃）
 │   ├── doudian_fix_tips.py         # 修复tips：按章节拆分重新入库
-│   └── doudian_rebuild_v3.py       # v3全量重建（text2vec-base-chinese，推荐）
+│   ├── doudian_rebuild_v3.py       # v3全量重建（text2vec-base-chinese，推荐）
+│   ├── rule_search.py             # 规则关键词查询工具（AND逻辑+摘要+分类过滤）— 旧版，已被v2替代
+│   ├── rule_search_v2.py          # 规则关键词查询工具v2（交互式搜索+多关键词高亮+HTML保存+拼音模糊匹配）
 ├── chromadb/                    # ChromaDB向量库数据（156MB+）
 ├── doudian_cookies.json       # 登录Cookies
 ├── doudian_crawl_state.json   # v3状态
@@ -247,35 +249,125 @@ print('已删除')
 "
 ```
 
-## 查询知识库
+## 变动审计（定期检查知识库更新）
 
-回答主人问题前，必须先查知识库：
+主人会定期要求查看知识库最近变动。标准流程：
 
-**方法1：向量检索（推荐，语义匹配）**
-```python
-import chromadb
-from sentence_transformers import SentenceTransformer
+1. 扫描源文档变动：`find /mnt/hdd/knowledge/source_docs/doudian/ -type f -mtime -7 -printf '%T+ %p\n' | sort -r`
+2. 按日期+目录分组统计（rules/funcs/courses/tips/external）
+3. 检查ChromaDB、脚本、状态文件的变动
+4. 生成摘要报告，重点标注：新规/修订通知、高频违规细则、经营管理类变更
+5. 保存到 `/mnt/hdd/knowledge/变动摘要报告_YYYY-MM-DD.md`
 
-class Text2VecEmbedding:
-    def __init__(self):
-        self.model = SentenceTransformer('shibing624/text2vec-base-chinese')
-    def name(self): return 'text2vec_base_chinese'
-    def __call__(self, input):
-        return self.model.encode(input, show_progress_bar=False, normalize_embeddings=True).tolist()
-    def embed_query(self, input): return self(input)
+**报告格式要点：** 按严重程度分级（🔴新规/🟡违规/🟢经营/🔵其他），附注意事项（Cookies过期、未入库内容等）。
 
-client = chromadb.PersistentClient(path='/mnt/hdd/knowledge/chromadb')
-collection = client.get_collection('doudian_v3', embedding_function=Text2VecEmbedding())
-results = collection.query(query_texts=["诱导第三方违规怎么处罚"], n_results=5)
-for meta, dist in zip(results['metadatas'][0], results['distances'][0]):
-    print(f"[{meta['source_label']}] {meta['title'][:50]} (dist={dist:.3f})")
-```
+详细脚本见 `scripts/kb-change-audit.sh`。
 
-**方法2：关键词搜索（精确匹配）**
+## 统一查询工具（doudian_kb_tool.py）
+
+**2026-05-12 合并更新**：三个旧搜索脚本（rule_search.py / rule_search_v2.py / kb_query.py）已合并为统一的 `doudian_kb_tool.py`（730行），旧脚本已标记 DEPRECATED。
+
+### 查询铁律
+
+**遇到抖店问题时，必须先查本地知识库，再搜网！**
+
+判断信号：用户提到"抖店"、"规则"、"违规"、"处罚"、"体验分"等关键词，或问"怎么操作"、"什么规则"、"会不会被罚"。
+
+### CLI用法
+
 ```bash
-find /mnt/hdd/knowledge/source_docs/doudian/ -name "*.md" | xargs grep -l "关键词"
-cat "/mnt/hdd/knowledge/source_docs/doudian/rules/规则解读/商家体验分规范.md"
+# 基本搜索（默认三合一：grep+chroma+bookstack）
+cd /mnt/hdd/knowledge/scripts && unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY && export HF_HUB_OFFLINE=1 && export TRANSFORMERS_OFFLINE=1 && python3 -u doudian_kb_tool.py "关键词" --top 10
+
+# 只用grep搜索
+python3 -u doudian_kb_tool.py 虚假交易 --mode grep --top 5
+
+# 只用向量语义搜索
+python3 -u doudian_kb_tool.py 违规 处罚 --mode chroma --top 5
+
+# 只用BookStack全文搜索
+python3 -u doudian_kb_tool.py 体验分 --mode bookstack --top 5
+
+# 变动审计（最近7天新增/修改的文件）
+python3 -u doudian_kb_tool.py --audit 7
+
+# 保存HTML高亮报告
+python3 -u doudian_kb_tool.py 低价引流 --save
+
+# 拼音模糊搜索
+python3 -u doudian_kb_tool.py tyf  # → 匹配"体验分"
+
+# JSON格式输出
+python3 -u doudian_kb_tool.py 违规 --json
 ```
+
+### Python import调用
+
+```python
+import sys; sys.path.insert(0, '/mnt/hdd/knowledge/scripts')
+from doudian_kb_tool import search, audit_changes
+
+# 统一搜索入口，mode可选 grep/chroma/bookstack/all
+r = search(['低价引流'], mode='grep', top=5)
+# 返回: {'grep': [...], 'chroma': [...], 'bookstack': [...], 'merged': [...]}
+
+# grep结果结构
+for item in r['grep']:
+    print(f"[{item['label']}] {item['title']} ({item['count']}处匹配)")
+    # 字段: source, category, label, filename, title, count, matched_lines, summaries, content
+
+# chroma结果结构
+for item in r['chroma']:
+    print(f"[向量] {item['title']} (距离={item['distance']:.3f})")
+
+# 变动审计
+changes = audit_changes(days=7)
+for c in changes:
+    print(f"[{c['category']}] {c['filename']} ({c['size_kb']}KB, {c['mtime']})")
+```
+
+### 搜索结果自动保存
+
+每次搜索结果自动追加到 `/mnt/hdd/knowledge/recent_matches.md`（保留最近50次搜索）。
+
+### 三路搜索说明
+
+| 搜索方式 | 特点 | 适用场景 |
+|----------|------|----------|
+| grep关键词 | 逐字精确匹配，AND逻辑 | 确切关键词搜索 |
+| ChromaDB向量 | 语义理解，搜"违规"能找到"处罚" | 概念性查询 |
+| BookStack全文 | 覆盖所有1594篇文档 | 全面搜索 |
+
+结果自动合并去重，ChromaDB结果优先（语义最智能）。
+
+### 拼音映射表
+
+| 拼音 | 关键词 | 拼音 | 关键词 |
+|------|--------|------|--------|
+| wg | 违规 | xj | 虚假 |
+| cf | 处罚 | fk | 罚款 |
+| jy | 交易 | dd | 订单 |
+| sh | 售后 | tk | 退款 |
+| sp | 商品 | jg | 价格 |
+| dj | 低价 | yl | 引流 |
+| dp | 店铺 | tyf | 体验分 |
+| wl | 物流 | fh | 发货 |
+| zb | 直播 | gz | 规则 |
+| gn | 功能 | kc | 课程 |
+
+### 查询流程
+
+1. **查本地知识库**（必须先做）→ 用 `doudian_kb_tool.py` 搜索
+2. **找到相关结果** → 直接基于知识库内容回答，标注来源
+3. **没找到或不够** → 再用web_search搜网补充，标注"此信息来自网络，可能不是最新版"
+
+### 陷阱
+
+1. **绝不能凭记忆回答规则问题** — 知识库是唯一权威来源，说错比不说更严重
+2. **必须unset代理环境变量** — 否则ChromaDB和BookStack连接会失败
+3. **必须设HF_HUB_OFFLINE=1** — 否则sentence-transformers会尝试联网下载模型
+4. **ChromaDB搜索约需10秒** — 模型加载+向量计算，不要误判为卡死
+5. **BookStack搜索可能返回空content** — preview_content字段有时为空，但title和url仍有价值
 
 ## 抖店学习中心API端点（2026-05发现）
 
@@ -582,6 +674,12 @@ python3 /mnt/hdd/knowledge/scripts/check_manifest_progress.py
 54. **切换新任务前必须确认方向** — 用户说"XX做完了就开始下一个任务"时，**不要直接埋头深度研究**，应先向用户确认下一个任务的具体方向和期望交付物，再投入研究。本session教训：花费大量工具调用研究影刀SDK，结果用户想要的方向不同，白费功夫。
 55. **ChromaDB where_document $contains 对中文搜索不可靠** — `c.get(where_document={"$contains": "影刀"})` 返回0条，但同步日志确认这些文件已入库（14 chunks）。原因可能是ChromaDB Rust后端的字符串匹配对UTF-8多字节字符处理有bug。**搜索中文内容时，应优先用metadata字段过滤（如title/file_path），或用向量query语义搜索，不要依赖where_document的$contains做中文关键词匹配。**
 
+56. **知识库先行原则** — 主人明确纠正：先建好知识库，再给综合分析。不要边研究边给临时结论（等于用未整理的碎片信息做判断）。正确流程：并行抓取+研究 → 整理入库BookStack → 基于完整知识库给综合方案。
+
+57. **BookStack Chapter创建endpoint** — 必须用 `POST /api/chapters`（body含book_id），不是 `POST /api/books/{id}/chapters`（返回405）。详见 `references/bookstack-api-pitfalls.md`。
+
+58. **BookStack localhost不通** — 1号Linux上 `127.0.0.1:8080` connection refused，必须用 `192.168.0.194:8080`。Docker iptables问题，`ss -tlnp` 显示绑定 `0.0.0.0:8080` 但本机loopback不通。
+
 ### CDP人类协作模式关键陷阱
 
 22. **print()函数重载+flush冲突** — 自定义 `print()` 函数并在其中调用 `builtins.print(*args, flush=True, **kwargs)` 时，如果外部调用也传了 `flush=True`（如 `print("msg", flush=True)`），Python会报 `TypeError: print() got multiple values for keyword argument 'flush'`。解法：重载函数内用 `kwargs.pop('flush', None)` 先移除调用者传入的flush参数。
@@ -664,6 +762,84 @@ print(f'Cookies: {len(cookies)}个')
   视频下载:    ✗ 未完成（CDN直链超时/403）
 ```
 
+## 每周定时同步（Cronjob）
+
+**Cronjob ID**: `d5fdaba0986d`
+**名称**: 抖店知识库周同步
+**时间**: 每周一 08:00
+**脚本**: `/mnt/hdd/knowledge/scripts/weekly_sync.py`
+**流程**: v9爬虫采集 → ChromaDB增量入库 → BookStack增量同步 → 生成报告
+
+**注意**: 爬虫步骤需要Chrome CDP运行中（端口9222），否则跳过。ChromaDB和BookStack同步不依赖CDP。
+
+**同步标记**: `/mnt/hdd/bookstack/last_sync_marker` — 记录上次同步时间，增量对比新文件
+
+## BookStack Web界面（2026-05-12部署）
+
+主人要求"输入关键词就能搜到相关规则，还能高亮显示匹配的部分，结果保存下来方便以后查"。BookStack部署在1号Linux Docker上，提供Web搜索+浏览界面。
+
+### 访问信息
+- **URL**: `http://192.168.0.194:8080`
+- **3号桌面快捷方式**: `BookStack.url`（InternetShortcut格式）
+- **登录**: `admin@admin.com` / `Yxh6557259`
+- **语言**: 中文（zh_CN）
+
+### BookStack结构
+- 书架：**抖店知识库**
+  - 书：**规则中心**（106篇，3个Chapter）
+  - 书：**功能中心**（942篇，19个Chapter）
+  - 书：**课程中心**（545篇，11个Chapter）
+- 书架外：
+  - 书：**AI技术雷达**（Book ID 1632）— InfoRadar自动扫描结果，每周二/五更新
+- 总计：**1594篇** Page（抖店） + InfoRadar动态积累
+
+### Docker部署位置
+- 配置目录：`/mnt/hdd/bookstack/`
+- docker-compose.yml：`/mnt/hdd/bookstack/docker-compose.yml`
+- 数据库数据：`/mnt/hdd/bookstack/db/`
+- BookStack配置：`/mnt/hdd/bookstack/config/www/.env`
+- 导入脚本：`/mnt/hdd/bookstack/import_docs.py`
+
+### API认证
+- **Token ID**: `c35cdc1be6b68d11985995b11e4cc3ff`
+- **Token Secret**: `41d4c94457d870013d3441edc81762aa1a0b0328b4edb08e25ddc62a12e15a93`
+- **Header格式**: `Authorization: Token <token_id>:<secret>`
+
+### API关键端点
+```bash
+# 搜索（全文+标题）
+curl -H "Authorization: Token ID:SECRET" "http://127.0.0.1:8080/api/search?query=违规&page=1&count=20"
+
+# 列出所有书
+curl -H "Authorization: Token ID:SECRET" "http://127.0.0.1:8080/api/books"
+
+# 列出所有页面
+curl -H "Authorization: Token ID:SECRET" "http://127.0.0.1:8080/api/pages?count=1"
+```
+
+### 增量更新流程
+当知识库源文档有新增时，用 `import_docs.py` 的增量模式导入到BookStack：
+1. 检查源文档变动：`find /mnt/hdd/knowledge/source_docs/doudian/ -name "*.md" -newer /mnt/hdd/bookstack/last_import_marker`
+2. 调API获取已有页面列表，对比去重
+3. 只导入新增文档
+4. 更新marker文件：`touch /mnt/hdd/bookstack/last_import_marker`
+
+### 部署陷阱
+1. **LinuxServer BookStack镜像的.env覆盖环境变量** — docker-compose.yml中的环境变量会被 `/config/www/.env` 覆盖。必须修改容器内的 `/config/www/.env` 文件（映射到 `/mnt/hdd/bookstack/config/www/.env`），而不是只改docker-compose.yml。
+2. **APP_KEY必须设置** — 首次启动如果没有APP_KEY会500错误。用 `python3 -c "import base64; print('base64:' + base64.b64encode(open('/dev/urandom','rb').read(32)).decode())"` 生成。
+3. **MariaDB启动慢于BookStack** — BookStack先启动时连不上DB会500。等DB就绪后 `docker restart bookstack` 即可。
+4. **API Token的secret字段需要Bcrypt hash** — 直接往 `api_tokens` 表插明文secret会报"This password does not use the Bcrypt algorithm"。必须用 `docker exec bookstack php -r "echo password_hash('your_secret', PASSWORD_BCRYPT);"` 生成hash再插入。
+5. **Docker Hub国内限流** — 需配置 `/etc/docker/daemon.json` 添加国内镜像源（`docker.1ms.run`、`docker.m.daocloud.io`等）。
+6. **API认证格式是 `Token id:secret`** — 不是Bearer也不是Basic，是自定义的 `Authorization: Token <id>:<secret>` 格式。
+
+## 巨量千川知识库（Book ID 1640，2026-05-17创建）
+
+- **位置**：抖店知识库书架 → 巨量千川投放知识库
+- **Book ID**: 1640
+- **内容**：4章节、21页面，覆盖千川基础/策略/超低价玩法分析/综合方案
+- **章节**：千川基础与官方文档(1642) / 投放策略与实操(1643) / 超低价高ROI玩法研究(1644) / 综合投放方案(1645)
+- **来源**：oceanengine.com官方帮助中心 + 网络搜索研究
+
 ## 参考文档
 
 - [Playwright + markitdown SPA爬取模式](references/playwright-markitdown-spa-crawling.md) — 通用SPA页面爬取的代码模板和陷阱清单
@@ -672,4 +848,6 @@ print(f'Cookies: {len(cookies)}个')
 - [API端点与爬取会话记录](references/api-endpoints-and-crawling.md) — 学习中心完整API端点、msToken问题、CDP分页技术、乱码修复
 - [ChromaDB入库脚本说明](references/chromadb-import-scripts.md) — 全量/增量入库脚本设计、参数、验证方法
 - [视频下载方案](references/video-download-approach.md) — video_id格式分类、已验证失败的CDN直链方案、Playwright拦截方案
+- [BookStack部署与导入](references/bookstack-deployment.md) — Docker部署、API认证、批量导入脚本、增量更新流程
+- [BookStack API踩坑记录](references/bookstack-api-pitfalls.md) — Chapter创建endpoint(不是/books/{id}/chapters!)、localhost不通需用LAN IP、书架关联两步法
 - [凤凰系统自检脚本](scripts/phoenix-health-check.sh) — 一键健康检查脚本

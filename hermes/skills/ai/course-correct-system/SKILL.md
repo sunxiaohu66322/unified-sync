@@ -26,20 +26,57 @@ description: "纠偏监督系统——四层防御防止Agent跑偏。Plugin实�
 
 ### 第二层：工具调用拦截Plugin（秒级）
 - **文件**: `plugins/course-correct/` (course_correct.py + __init__.py + plugin.yaml)
+- **V11（2026-05-15修复：两个P0 bug）**：①Guard的pool_execute/delegate_execute成功时返回`action="modify"`，但Gateway的`get_pre_tool_call_block_message()`只认`action="block"`（`if result.get("action") != "block": continue`），导致modify被完全忽略，原始工具调用正常执行——双重执行（鲁班+write_file都执行，write_file覆盖鲁班结果）。修复：pool/delegate成功时返回`action="block"`，message包含"⚠️原始操作已被拦截"提示。②`_luban_pool_execute`在worker thread中走`asyncio.run()`路径无超时保护，SDK卡住时Gateway工作线程无限等待→session冻结7小时(session 463d0f)/19分钟(session f49219)。修复：统一所有路径走`ThreadPoolExecutor + future.result(timeout=180)` + `TimeoutError`处理。详见 `references/guard-modify-action-ignored.md`
+- **版本**: v10（2026-05-14修复：prompt质量+反问检测——V9.2降级路由prompt只有"修改代码文件 {path}"，鲁班反问后无人回答→任务挂死。V10新增`_build_luban_prompt()`提取完整参数+`_is_luban_asking_back()`检测12种反问模式+反问时不返回成功继续走下一路由）
 - **pre_tool_call hook**: 不可逆操作检测（17种模式，Zora式评分0-100）+ 预算检查 + 文件修改次数检查 + **鲁班路由拦截**
   - 评分>=70 → **阻止**（返回action=block）
   - 评分<70 → 通知
 - **鲁班路由拦截**（LUBAN_GUARD）：
-  - 拦截 `write_file`/`patch`/`terminal` 对代码文件的创建/修改操作
+  - 拦截 `write_file`/`patch`/`terminal`/`execute_code` 对代码文件的创建/修改操作
   - 阻止的扩展名：`.py .js .ts .tsx .jsx .sh .bash .zsh .go .rs .java .kt .c .cpp .h .hpp .rb .php .swift .dart .lua .r .R .sql .pl .pm .m .mm .scala .clj`
   - 例外（不拦截）：`.yaml .yml .json .toml .ini .env .cfg .md .txt .csv .tsv .log .service .conf`
-  - 例外路径：`/etc/ /proc/ /sys/` — **已修复（2026-05-12）**：`/tmp/ /var/tmp/`已从豁免列表移除（临时目录中的代码文件依然需要走鲁班流程）
+  - **V7.0 分级守卫策略（2026-05-13新增）**：从单一硬拦截升级为三级：
+    - 🔴 **hard**（硬拦截block）：项目核心代码（/mnt/hdd/projects/, ~/doubao/, ~/projects/等）+ 默认未知路径
+    - 🟡 **soft**（软提示，允许+注入警告）：Hermes内部代码（~/.hermes/luban/, ~/.hermes/hooks/, ~/.hermes/hermes-agent/plugins/）
+    - 🟢 **pass**（放行，只记日志）：/tmp/临时文件（仅terminal工具）、SSH远程命令、base64传输、scp/cp/mv文件传输
+    - 规则匹配顺序：先hermes_internal→再project_core→最后default（确保内部代码不被硬拦截）
+    - 软提示TTL 5分钟 + 同session同路径最多提醒1次（防重复提醒）
+    - `_determine_guard_level(tool_name, file_path)` 函数实现分级判断
+    - `_soft_warnings` 字典跟踪软提示状态
+  - **V7.0 terminal上下文感知豁免（2026-05-13新增）**：terminal分支匹配到.py路径后，增加5种上下文判断：
+    - A1: SSH远程命令 → 放行（`cmd.strip().startswith("ssh ")`）
+    - A2: 鲁班/Hermes内部目录 → 放行（匹配 ~/.hermes/luban/, ~/.hermes/hooks/, ~/.hermes/hermes-agent/plugins/）
+    - A3: /tmp临时文件 → 放行（仅terminal工具，`file_path.startswith("/tmp/")`）
+    - A4: base64传输 → 放行（`"base64" in cmd and ">" in cmd`）
+    - A5: scp/rsync/cp/mv → 放行（文件传输不是写代码）
+  - 守卫日志新增event类型：`soft_warn`（软提示）、`pass_context_aware`（上下文感知放行）
   - terminal拦截条件：显式重定向到代码文件（`> file.py` / `tee file.py` / `cat > file.py`）
-  - 被阻止时返回 `{"action": "block", "message": "请使用 execute_code 工具调用 luban.write_code()"}`
+  - **C3强制模板（V5.15）**：拦截消息直接返回可复制执行的`luban.write_code()`代码模板+⛔禁止绕过警告
+  - **防绕过检测（V5.15）**：检测`mv xxx.txt xxx.py`等绕过行为并拦截
+- **pre_llm_call hook（V5.15新增）**：检测用户消息中的代码任务关键词（"写个脚本"/".py"/"函数封装"等），在模型决策**前**注入路由提示到user message。注入内容包含luban调用模板和"禁止直接操作代码文件"警告。代码位置：`__init__.py`第375-409行，注册：第607行
+  - 关键机制：pre_llm_call返回的context注入到user message（非system prompt），保持prompt cache prefix不变
+  - 检测关键词列表：写个脚本/写个程序/创建脚本/写代码/改代码/实现功能/开发功能/添加功能/写个工具/编写/开发一个/实现一个/.py/.js/.ts/.sh/Python脚本/shell脚本
 - **⚠️ 2026-05-12修复**：拦截消息从`MCP工具luban_write_code`降级为`execute_code工具调用luban.write_code()`，因为MCP Server不稳定（端口18792可连接但tools/list返回0工具），直接import luban_core更可靠
-- **post_tool_call hook**: 记录每次工具调用到JSONL（带HMAC签名防篡改）
+- **post_tool_call hook**: 记录每次工具调用到JSONL（带HMAC签名防篡改）+ **死胡同熔断检测**（2026-05-12新增）
+- **死胡同熔断器**（v6.0新增）：`_check_deadend_pattern()`函数检测3种死胡同模式：
+  - 同一文件修改≥3次 → 触发（`DEADEND_SAME_FILE_THRESHOLD=3`）
+  - 同一错误出现≥2次 → 触发（`DEADEND_SAME_ERROR_THRESHOLD=2`）
+  - 连续修补操作≥5次 → 触发（`DEADEND_PATCH_CHAIN_THRESHOLD=5`）
+  - 冷却期300秒防止重复提示（`DEADEND_COOLDOWN_SEC=300`）
+  - 触发后：1)写alert JSON文件供pre_llm_call读取 2)通知主人 3)自动调用DeepSeek(brainstorm-attack模式)找替代方案
+  - 状态存储：`_deadend_state` per-session dict，session结束时清理
+- **DeepSeek自动论证**（v6.0新增）：`_trigger_deepseek_deadend_review()`函数
+  - 熔断触发时自动调用`ds_review_runner.py --mode brainstorm-attack`
+  - 构造prompt包含任务描述+熔断原因+最后使用的工具
+  - DeepSeek返回替代方案后写入alert JSON的`deepseek_alternatives`字段
+  - 超时180秒，失败静默跳过（不影响主流程）
+- **pre_llm_call hook**（V5.15+V6.0）：检测代码任务关键词 + **死胡同熔断提示注入**
+  - 即使没有代码关键词，也会检查是否有死胡同alert文件
+  - alert存在且<5分钟 → 注入"别修了！换方向！"提示 + DeepSeek替代方案（如有）
+  - 注入后删除alert文件（一次性提示）
+  - 无代码关键词且无alert → 返回None（不注入）
 - **on_session_start**: 从全局计数文件恢复计数（跨session持久化）
-- **on_session_end**: 清理+汇总
+- **on_session_end**: 清理+汇总+清理`_deadend_state`
 - **/course-correct** 命令: status/budget/goal/notify-test/files/reset
 
 ### 第三层：外部心跳监督Cronjob（5分钟级）
@@ -138,10 +175,12 @@ plugins/course-correct/
 3. Git快照需要目标目录是git仓库或允许初始化
 4. LLM语义判断有延迟（5分钟级），秒级检测由plugin覆盖
 5. 预算耗尽不阻止（只通知），因为预算耗尽≠不可逆
-6. **鲁班路由拦截已知绕过路径**（DeepSeek三轮审查确认，2026-05-09）：
-   - `execute_code`不在`_LUBAN_GUARDED_TOOLS`中，模型可通过Python `open()`写代码文件绕过
-   - `terminal`中的`python -c "open('x.py','w')..."`不会被正则匹配拦截
-   - 间接执行（pip install恶意包、subprocess嵌套）无法拦截
+6. **鲁班路由拦截已知绕过路径**（持续修复中）：
+   - ✅ `execute_code`已在2026-05-11加入`_LUBAN_GUARDED_TOOLS`，使用AST分析检测`open(path,'w'/'a')`和`Path().write_text()`写代码文件
+   - ✅ `mv .txt→.py`绕过已在2026-05-12通过防绕过检测拦截（V5.15）
+   - ✅ pre_llm_call主动路由注入已在2026-05-12实现（V5.15），模型决策前就收到路由提示
+   - ⚠️ `terminal`中的`python -c "open('x.py','w')..."`不会被正则匹配拦截（低频场景）
+   - ⚠️ 间接执行（pip install恶意包、subprocess嵌套）无法拦截
    - 这些是应用层拦截的固有天花板，要彻底解决需操作系统级隔离（文件权限/容器）
 
 ## ⚠️ 关键踩坑：plugin import缺失导致拦截完全失效（2026-05-09修复）
@@ -212,8 +251,30 @@ print('hooks:', {k: len(v) for k, v in mgr._hooks.items()})
 
 **⚠️ 关键教训**：改完守卫代码后，**必须**用以上命令在当前进程验证hooks是否注册。不只是测试callback逻辑正确——进程级discovery问题可能导致改的代码永远不生效。
 
+## ⚠️ 关键踩坑：Plugin代码修改后必须重启Gateway才能生效（2026-05-13验证）
+
+**现象**：修改了`plugins/course-correct/__init__.py`的守卫逻辑（如新增分级守卫、上下文感知豁免），但守卫日志仍显示旧版本号（v6.0），新逻辑不生效。
+
+**根因**：Python插件在Gateway启动时被加载到内存。修改磁盘上的`.py`文件不会影响已加载的模块——Python不会自动重新import。
+
+**验证方法**：
+```bash
+# 查看守卫日志中的版本号
+tail -3 ~/.hermes/logs/luban-guard.jsonl | python3 -c "import sys,json; [print(json.loads(l).get('guard_version','?')) for l in sys.stdin]"
+# 如果显示旧版本号 → 需要重启Gateway
+# 如果显示新版本号 → 已生效
+```
+
+**修复**：重启Gateway进程。代码修改+版本号更新后，必须重启才能验证。
+
+**⚠️ 测试守卫行为的方法**：不能在当前会话测试自己的守卫（守卫拦截的是工具调用，而测试本身需要工具调用）。正确做法：
+1. 在新对话中给一个涉及多种文件操作的任务
+2. 同时在另一个终端监控守卫日志：`tail -f ~/.hermes/logs/luban-guard.jsonl`
+3. 观察soft_warn/pass_context_aware/block事件是否按预期触发
+
 ## DeepSeek审查历史
 
+- **v6.0 死胡同熔断器**（2026-05-12）：新增`_check_deadend_pattern()`+`_trigger_deepseek_deadend_review()`，详见 `references/deadend-circuit-breaker-implementation.md`
 - 第一轮：8个🔴漏洞（无阻断、预算重启绕过、JSONL可篡改、通知不足等）
 - 第二轮：4个🔴（跨session持久化、chattr无效、阈值过低、权限隔离）+ 3个🟡
 - 修复后：跨session持久化、阻止阈值降到70、HMAC签名、原子写入、消息清洗

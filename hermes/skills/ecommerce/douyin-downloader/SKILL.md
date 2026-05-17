@@ -41,7 +41,14 @@ if cookie:
     headers['Cookie'] = cookie
 ```
 
-**调试经验**：单链接下载必须用a_bogus签名。如果返回空body，检查：1）签名是否正确生成 2）Cookie是否有效 3）**User-Agent是否携带** 4）视频是否已删除。
+**调试经验**：单链接下载必须用a_bogus签名。如果返回空body，检查：1）签名是否正确生成 2）Cookie是否有效 3）**User-Agent是否携带** 4）视频是否已删除 5）**abogus import是否拼写正确**。
+
+### ⚠️ abogus import拼写陷阱（2026-05-13 发现）
+`download_video.py` 中 `from abroadus import ABogus` 多了个 `r`，应为 `from abogus import ABogus`。
+`abroadus` 模块不存在，ImportError被except捕获后走无签名降级路径，API返回空body。
+**症状**：Cookie有效、User-Agent已带，但 `fetch_aweme()` 返回None → "无法获取视频详情"。
+**验证**：`python -c "from abogus import ABogus; print('OK')"` 应输出OK。
+**注意**：脚本中有 `try/except ImportError` 包裹，import失败不会报错而是静默降级，极难发现。
 
 ### a_bogus签名用法
 
@@ -144,12 +151,20 @@ def convert_cookie_json_to_string(cookie_input):
 | UIFID | 指纹 | 推荐 |
 
 ### configparser无法解析多行cookie JSON（关键陷阱！）
-
+### configparser无法解析多行cookie JSON（关键陷阱！）
 config.ini中cookie是多行JSON数组格式，`configparser.ConfigParser` **无法解析多行值**，会抛出`ParsingError`。
 
 **症状**：应用启动时cookie为空，所有API调用返回空body或失败。
 
-**修复**：`_extract_cookie_from_ini_raw()`从原始文件提取cookie JSON，`load_config()`在cp.read()失败时自动回退。
+**修复**：`_extract_cookie_from_ini_raw()`从原始文件提取cookie JSON作为兜底。`load_config()`在cp.read()失败时自动回退。
+
+### configparser % 字符导致 InterpolationSyntaxError（2026-05-13 发现）
+Cookie值包含URL编码的 `%` 字符（如 `%22`, `%5B`），`configparser.ConfigParser` 把 `%` 当作插值语法解析，抛出 `InterpolationSyntaxError: '%' must be followed by '%' or '('`。
+
+**症状**：`load_cookie()` 返回空字符串，所有API调用因无cookie返回"无法获取视频详情"。
+
+**修复**：将 `configparser.ConfigParser()` 改为 `configparser.RawConfigParser()`。RawConfigParser不做插值处理，cookie原样返回。
+**注意**：`download_video.py` 中有两处 ConfigParser 调用（`load_cookie()` 函数内的 `cp = configparser.ConfigParser()`），都要改。只改import不改调用处无效。
 
 **Cookie格式转换**：JSON数组必须转为`name=value; name=value`字符串格式才能用于requests header。直接传多行JSON会报`Invalid leading whitespace in header value`错误。转换由`convert_cookie_json_to_string()`自动完成，保留所有Cookie字段（不做白名单过滤）。
 
@@ -326,20 +341,101 @@ BrowserClaw Bridge 的 Playwright MCP 使用独立Chromium实例，**没有豆�
 
 ### CDP方案状态（已废弃）
 
-> **⚠️ CDP直连方案（v4）已放弃（2026-05-11）**
+> **⚠️ CDP直连方案（v4）已放弃（2026-05-13）**
 > 
-> 原因：用户Chrome运行56个进程，新Chrome实例加入已有进程忽略CDP参数，无法独立开端口。
+> 原因：用户Chrome运行56个进程，新Chrome实例加入已有进程忽略CDP参数，无法独立开端口。CDP命令已废弃，不要使用 doubao_auto.py。
 > 
-> **当前方案**：Playwright独立实例 + Cookie注入（见下方v5方案）
-
-~~CDP命令已废弃，不要使用 doubao_auto.py~~
+> **当前方案**：Linux SSH JSON模式（见上方"Linux SSH JSON模式"章节）
 
 ### 豆包自动化 — Playwright持久化方案（v5, 2026-05-11）
 
-> **当前采用方案**。架构：Playwright `launch_persistent_context` → User Data目录持久化 → textarea输入 → 轮询.flow-markdown-body → DOM提取
+> **⚠️ v5 Playwright方案已废弃（2026-05-13）**
+> 
+> 原因：Playwright在Linux headless模式下浏览器配置复杂，Cookie注入不稳定，已转向Linux SSH JSON模式。
 
-**Linux端脚本**：`/tmp/doubao/doubao_linux.py`（v5，headless + 代理）
-**Windows端脚本**：`C:\Users\Administrator\doubao_lite.py`（v4，Edge内核）
+~~**Linux端脚本**：`/tmp/doubao/doubao_linux.py`（v5，headless + 代理）~~
+~~**Windows端脚本**：`D:\\SimonApp\\douyin-downloader\\doubao_lite.py`（v2，Playwright独立Chromium+Cookie注入，**已验证可用**）~~
+~~**Windows端辅助脚本**：`D:\\SimonApp\\douyin-downloader\\ask_doubao.py`（封装doubao_lite.py，接受URL参数）~~
+~~**Cookie文件**：`D:\\SimonApp\\douyin-downloader\\doubao_cookies.json`（27条Cookie，2026-05-12验证有效）~~
+
+### 豆包自动化 — Linux SSH JSON模式（v4, 2026-05-13）✅ 当前方案
+
+> **架构**：Windows → SSH(simon@192.168.0.194) → Linux ~/doubao/doubao_client.py --input-json --output-json
+> **验证结果（2026-05-13）**：
+> - SSH连接：✅ `paramiko SSH OK`
+> - 豆包JSON模式：✅ `status=success, len=1154, time=23s`
+> - 端到端测试（抖音家具店铺）：✅ 2204字
+> - 端到端测试（Claude视频分析）：✅ 1154字符
+
+**Linux端脚本**：`~/doubao/doubao_client.py`
+- JSON输入模式：`--input-json input.json --output-json output.json`
+- JSON包含：`url`、`prompt`
+- JSON输出：`status`、`len`、`reply`、`title`
+
+**调用方式**：
+```python
+import paramiko
+
+def call_doubao(url, prompt, timeout=180):
+    ssh = paramiko.SSHClient()
+    ssh.connect('192.168.0.194', username='simon', password='...', timeout=10)
+    input_json = json.dumps({'url': url, 'prompt': prompt})
+    # 写input文件 → SSH执行 → 读output文件 → 返回JSON
+```
+
+**豆包Prompt模板**：
+```
+请参考这个抖音视频的音频和字幕，原文提取完整内容，不要概括不要省略。
+同时列出画面文字和高赞评论。请用中文回答。
+```
+
+**豆包可直接访问抖音短链接**（已验证2026-05-13）：不需要提前解析aweme_id，豆包能直接分析 `v.douyin.com/xxx` 短链接。
+
+### 文本合并：MiniMax → DeepSeek（关键决策，2026-05-13）
+
+> **MiniMax API认证格式不兼容，已改用DeepSeek。**
+
+MiniMax API（`sk-cp-Rt95...`）调用返回 `{"base_resp":{"retcode":1004}}`，认证失败。原因：MiniMax API的Key格式与标准OpenAI兼容格式不同，Direct神州API可能需要特殊Header。
+
+**解决方案**：改用DeepSeek API（`sk-c50990bd4d7a451bb3505e32d7d1ee66`），endpoint `https://api.deepseek.com/chat/completions`，model `deepseek-chat`。
+
+**DeepSeek合并Prompt**（3信息源合并，结构化输出）：
+```
+你是一个视频内容整合助手。以下是同一视频的三个信息源：
+
+【信息源1：豆包AI分析】
+{adoub_content}
+
+【信息源2：视频字幕/逐字稿】
+{subtitle_content}
+
+【信息源3：视频元数据】
+{metadata}
+
+请整合三个信息源，生成结构化的视频分析报告：
+
+## 标题
+[从元数据或豆包回复中提取]
+
+## 内容摘要
+[100字内]
+
+## 逐字稿/字幕
+[完整字幕内容，如有]
+
+## 画面文字
+[所有可见文字]
+
+## 亮点分析
+[3-5个亮点]
+
+要求：真实准确，不虚构内容；字幕原文保留，不省略；三个信息源互补验证。
+```
+
+**合并策略**：
+- 豆包分析 ~25s + 下载+STT ~90s，并行执行
+- 豆包先完成后，等待STT完成再合并
+- 任意源失败时降级输出（不阻断）
 
 **V5核心改进（vs V4）**：
 1. **持久化登录态**：用`launch_persistent_context`替代`browser.new_context()`+Cookie注入，登录一次保持数天
@@ -395,6 +491,52 @@ BrowserClaw Bridge 的 Playwright MCP 使用独立Chromium实例，**没有豆�
 - 首次运行：弹出浏览器 → 用户手动登录 → bc.cookies()自动保存
 - 后续运行：bc.add_cookies(saved_cookies) 自动注入
 - Cookie过期：自动检测登录按钮 → 触发重新登录流程
+
+### 豆包问答流程（v4 — Linux端JSON模式，2026-05-13验证通过）
+
+**架构**：Windows → SSH(simon@192.168.0.194) → Linux ~/doubao/doubao_client.py --input-json --output-json
+
+**验证结果（2026-05-13）**：
+- SSH连接：✅ `paramiko SSH OK`
+- 豆包JSON模式：✅ `status=success, len=1154, time=23s`
+- 端到端测试（抖音家具店铺）：✅ 2204字
+- 端到端测试（Claude视频分析）：✅ 1154字符
+
+**Windows端SSH封装类**：`doubao_ssh_client.py`（D:\SimonApp\douyin-downloader\）
+```python
+from doubao_ssh_client import DoubaoSSHClient
+client = DoubaoSSHClient()
+result = client.call_doubao(url, prompt, timeout=180)
+# result = {"status": "success", "len": N, "reply": "...", "title": "..."}
+```
+
+**Linux端脚本**：`~/doubao/doubao_client.py`
+- JSON输入模式：`--input-json input.json --output-json output.json`
+- JSON包含：`url`、`prompt`
+- JSON输出：`status`、`len`、`reply`、`title`
+
+**⚠️ 关键发现（2026-05-13）**：
+- 豆包**可以直接**访问抖音短链接并分析视频内容（已验证）
+- 旧版方案（关键词搜索）已废弃，改为直接URL分析
+
+**端到端流程**：
+```
+用户发链接 → Hermes识别 → SSH到Linux → 豆包分析 → 返回结果 → 回传用户
+```
+
+**任务轮排规则**：如果RPA正在用豆包，等它做完再执行。任务可以排队轮排，不需要抢占。
+
+**Cookie保活**：Cookie约4天过期，需定期检查。`doubao_lite_v3.py` 的 `check_login()` 会自动检测，`save_cookies()` 在每次成功登录后刷新Cookie文件。
+
+**SSH编码陷阱**：Windows SSH返回中文内容时UTF-8解码失败（`'utf-8' codec can't decode byte`），解决方案：
+1. **方案A**：写.py脚本文件到Windows，脚本内`sys.stdout.reconfigure(encoding='utf-8')`，然后SSH执行脚本
+2. **方案B**：PowerShell base64编码 `[Convert]::ToBase64String([IO.File]::ReadAllBytes(path))` → Linux端`base64 -d`解码
+3. **方案C**：`cmd /c` 执行Python脚本，输出直接通过SSH管道（本方案实测可行，中文正常显示）
+4. **方案D**：结果保存到文件 → PowerShell base64读取 → Linux端解码（doubao_ask.py采用此方案）
+
+详细v3改进和编码陷阱见 `references/doubao-v3-improvements.md`
+
+**WinRM当前不可用**（2026-05-12）：端口5986不监听，所有远程操作必须走SSH。
 
 ### 回复提取策略
 1. evaluate() — JS精准提取最后一条AI回复（`[class*="markdown"]`等选择器）
@@ -508,6 +650,24 @@ mcp_win_tools_win_exec "python -c \"import ...\""
 # 3. ssh Administrator@192.168.0.107 "python C:\\path\\script.py"
 ```
 
+## Linux端MCP调用路径（2026-05-15 新增）
+
+Linux端现在有MCP工具可直接调用下载+STT，无需手动SSH编排：
+
+**Linux端MCP Server**: `~/doubao/douyin_mcp_server.py`（注册在 `~/.hermes/config.yaml` 的 `douyin-analyze` 条目）
+- 3个工具：`douyin_analyze`(三源合一)、`douyin_subtitle`(仅字幕)、`douyin_check`(状态检查)
+
+**Windows端CLI入口**: `D:\SimonApp\douyin-downloader\douyin_cli.py`（SSH调用入口）
+- `--check` → 健康检查（stt_available, cookie_valid, download_path）
+- `<url>` → 下载+STT，返回JSON（success, subtitle, video_path, metadata, stt_status）
+- 脚本内 `sys.stdout.reconfigure(encoding='utf-8')` 解决SSH中文编码问题
+
+**Windows端MCP Server**: `D:\SimonApp\douyin-downloader\douyin_mcp_server.py`（注册在 `C:\Users\Administrator\.claude\mcp.json`）
+- 4个工具：`start_download`、`get_task_result`、`update_cookie`、`check_status`
+- 供Claude Code在Windows端直接调用
+
+**核心提取**: `douyin_downloader_core.py` 的 `process_single_url(url, config)` 函数（line 553）是下载+STT的核心纯函数，从3900行GUI代码中提取。
+
 ## 文件结构
 
 ```
@@ -519,6 +679,27 @@ D:\SimonApp\douyin-downloader\
 ├── doubao_cookies.json        # 豆包登录Cookie
 ├── 启动.pyw                   # pythonw启动器（无黑框，但不要用.lnk指向它！）
 └── douyin_downloader_main_v34_backup.py  # V3.4备份
+```
+
+## 开机自启配置
+
+抖音下载器需要在Windows重启后自动启动。当前有两个程序需要自启：
+
+| 程序 | 自启方式 | 路径 |
+|------|---------|------|
+| douyin.exe（主程序） | 计划任务DouyinDownloader_AutoStart (At logon, 延迟1分钟) | `E:\program files (x86)\douyin\douyin.exe` |
+| douyin_guard.exe（守护进程） | 计划任务DouyinGuard (At logon) | `E:\program files (x86)\douyin\douyin_guard.exe` |
+
+**⚠️ 不要重复造轮子**：如果下载器没启动，应该让它启动（schtasks /Run 或 Start-Process），而不是自己重新下载视频、自己转码提取字幕。已有服务=基础设施，先检查服务状态→没启动就启动→需要开机自启就配置自启。
+
+**检查服务是否运行**：
+```bash
+ssh Administrator@192.168.0.107 "Get-Process douyin,douyin_guard -ErrorAction SilentlyContinue | Select-Object ProcessName,Id"
+```
+
+**手动启动**：
+```bash
+ssh Administrator@192.168.0.107 "Start-Process 'E:\program files (x86)\douyin\douyin.exe' -WorkingDirectory 'E:\program files (x86)\douyin'"
 ```
 
 ## 桌面快捷方式
