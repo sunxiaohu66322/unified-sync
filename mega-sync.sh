@@ -44,15 +44,15 @@ detect_dir() {
     echo "$HOME/$name"
 }
 
-# ── File sync (cp-based, cross-platform) ──
+# ── File sync (tar-based, cross-platform, fast) ──
 
 sync_dir() {
     local src="$1" dst="$2"; shift 2; local excl="$*"
     [ ! -d "$src" ] && return 1
     mkdir -p "$dst"
-    # Build exclude patterns for find
-    local excl_args=""
-    for e in $excl; do excl_args="$excl_args -not -name '$e'"; done
+    # Build tar exclude args
+    local tar_excl=""
+    for e in $excl; do tar_excl="$tar_excl --exclude=$e"; done
     # Remove items in dst not in src (skip excluded)
     for item in "$dst"/*; do
         [ -e "$item" ] || continue
@@ -61,13 +61,8 @@ sync_dir() {
         [ $skip -eq 1 ] && continue
         [ ! -e "$src/$b" ] && rm -rf "$item"
     done
-    # Copy src to dst using cp -r for efficiency, then prune excluded
-    # First copy everything
-    cp -r "$src"/* "$dst"/ 2>/dev/null
-    # Then remove excluded items from dst
-    for e in $excl; do
-        find "$dst" -name "$e" -exec rm -rf {} + 2>/dev/null
-    done
+    # Copy src to dst using tar pipe (fast, preserves structure)
+    (cd "$src" && tar cf - $tar_excl .) 2>/dev/null | (cd "$dst" && tar xf -)
 }
 
 # ── Init ──
