@@ -26,3 +26,4 @@
 - [SSH Server Credentials](ssh_server_credentials.md) — 192.168.0.194 SSH用simon用户，不是root
 - [浏览器统一CDP设定](browser_unified_cdp.md) — 所有浏览器MCP工具连9222端口共享Chrome实例，不要各自启动新浏览器
 - [Everything配置修复](everything_config_fix.md) — USN增量开启+索引优化+页面文件扩容，开机秒加载
+- [统一双向同步系统](unified_sync_system.md) — mega-sync.sh + GitHub + 身份/设置模板，Windows和Linux完全同步
