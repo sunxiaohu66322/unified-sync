@@ -1,0 +1,1 @@
+管理权限。请执行 /permissions 命令来管理工具权限规则。告诉用户：对应的内置命令是 /permissions，请在输入框中输入 /permissions 来执行。

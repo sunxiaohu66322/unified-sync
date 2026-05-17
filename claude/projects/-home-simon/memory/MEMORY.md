@@ -1,0 +1,4 @@
+- [并行Agent偏好](parallel-agent-preference.md) — 自动拆分并行任务用多Agent执行，不等用户指示
+- [模型路由表](model-routing.md) — 讯飞/MiniMax/DeepSeek 各角色映射
+- [Windows重装恢复清单](windows-restore-checklist.md) — 192.168.0.107 主机软件/配置/启动项/PATH完整记录
+- [Windows重装前备份手册](windows-reinstall-prep.md) — 重装前12步完整备份操作+恢复脚本，供Windows端Claude Code执行

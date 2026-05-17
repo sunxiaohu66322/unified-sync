@@ -1,0 +1,1 @@
+设置思考深度。请执行 /effort 命令来设置模型努力级别（low/medium/high/xhigh/max）。告诉用户：对应的内置命令是 /effort，请在输入框中输入 /effort 来执行。

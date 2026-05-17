@@ -1,0 +1,36 @@
+# Memory Index
+
+- [Windows 107 Local Path](windows_107_local_path.md) — Windows路径=本地107机器，不要SSH
+- [Design Review Workflow](design_review_workflow.md) — 设计完成后找DeepSeek论证，不找用户确认，通过直接推进
+- [Port Manager v2 Upgrade](port_manager_v2_upgrade.md) — 端口管理器升级记录：防护模式、AI协商、自动巡逻
+- [TaskTreeBoard Autostart](task_tree_board_autostart.md) — 任务看板V3位置、自启动配置和崩溃守护
+- [Phoenix GBK Encoding Fix](phoenix-encoding-fix.md) — Windows上Phoenix V4.8 GBK编码崩溃修复：read_text/open必须指定encoding=utf-8
+- [ecom-kb Project](ecom_kb_project.md) — 电商知识库框架进度、架构和待办
+- [ecom-kb Browser Session](ecom_kb_browser_session.md) — Playwright+Chrome profile 登录态保存方案
+- [Hermes Phoenix Server](hermes_phoenix_server.md) — 192.168.0.194 Hermes+Phoenix服务配置和防火墙排坑
+- [Hermes3 Phoenix Fix Plan](hermes3_phoenix_fix_plan.md) — Windows端Phoenix系统修复方案：GBK编码崩溃+缺失模块+插件配置
+- [Hermes Windows Tools Fix](hermes_windows_tools_fix.md) — Hermes Agent Windows端 browser/terminal/search_files 不可用的根因和修复
+- [Windows Bat Ctrl+C Fix](windows_bat_ctrlc_fix.md) — .bat脚本信号隔离：防止Ctrl+C传播导致"终止批处理操作吗"
+- [Hermes3 Migration Plan](hermes3_migration_plan.md) — Hermes3资产迁移到Hermes1 + 降级为工具节点 + 双机备份方案
+- [Hermes3 Migration Done](hermes3_migration_done.md) — 迁移完成记录：4技能+脚本+记忆+路由已迁到H1，备份每6h推到Win，H3降级为工具节点
+- [SimonApp Projects](simonapp_projects.md) — SimonApp里各项目用途对照表（CodePilot≠命令快捷方式，避免混淆）
+- [Novel Writer Assets](novel_writer_assets.md) — AI小说生成系统v3.0完整资产清单
+- [Hermes System Unification](hermes_system_unification.md) — 不再有1号3号区分：只有Hermes系统(服务器)和Hermes工具(Windows端)
+- [第三方API接入Claude Code](third_party_api_claude_code.md) — ANTHROPIC_AUTH_TOKEN放真实Key，查官方文档，不要猜不要写代理
+- [QuickSwitch 封存记录](quickswitch_archive.md) — AHK灵感收集工具封存：4脚本+3Python依赖+快捷键释放清单
+- [CodexSandbox Root Cause](codex_sandbox_rootcause.md) — CodexSandbox幽灵账户根源：OpenAI Codex CLI sandbox机制，已禁用+监控
+- [Y/Z盘SMB修复](yz_drive_smb_fix.md) — 网络驱动器恢复：Samba用户为空导致映射失败，simon/simon123
+- [Image Strip Proxy](image_strip_proxy.md) — 本地代理剥离image_url，解决讯飞API不支持图片的400错误
+- [教学视频AI笔记系统](video_lecture_note_taker.md) — 本地Whisper+OCR+API总结，RTX2060 6GB跑不了视频理解，拆解方案一堂课几毛钱
+- [Skills-Manage 软件库扩展方案](skills_manage_software_library_plan.md) — 给skills-manage新增"软件库"标签页：全机软件扫描+分类，不动原有功能
+- [SSH Server Credentials](ssh_server_credentials.md) — 192.168.0.194 SSH用simon用户，不是root
+- [浏览器统一CDP设定](browser_unified_cdp.md) — 所有浏览器MCP工具连9222端口共享Chrome实例，不要各自启动新浏览器
+- [Everything MCP Setup](everything_mcp_setup.md) — Everything MCP服务器配置：HTTP端口54321、用户态运行、开机自启
+- [Everything配置修复](everything_config_fix.md) — USN增量开启+索引优化+页面文件扩容，开机秒加载
+- [Skills Manager Web部署](skills_manager_web_setup.md) — v1.19.2替换旧版，4平台，SSH隧道访问，systemd守护
+- [Claude Dotfiles Sync](claude_dotfiles_sync.md) — Git+symlink双向合并同步：Windows和107共享记忆/技能/hooks
+- [Codex Windows沙箱修复](codex_windows_sandbox_fix.md) — PowerShell ConstrainedLanguage根因：restricted token沙箱，修复：sandbox_mode=danger-full-access
+- [Codex CLI 讯飞对接](codex_cli_xfyun_setup.md) — codeproxy代理转Responses API+Windows Terminal启动+VBS隐藏窗口
+- [Hermes Windows Upgrade](hermes_windows_upgrade_v013.md) — Windows Hermes v0.12→v0.13升级+Phoenix V4.8→V5.1.1拷贝
+- [Hermes Sync Setup](hermes_sync_setup.md) — Hermes Agent双向同步：Git+cp-based sync，Windows/Linux共享skills/hooks/plugins/memories/phoenix
+- [抖音采集器v8](douyin_scraper_v8.md) — Fresco缓存URL提取+数据库存储+独立Excel导出，6个bug已修复

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Phoenix V4.8 更新预检脚本
+# 检查Hermes是否有新版本，以及Phoenix是否有新功能需要融合
+
+echo "🔍 Phoenix更新预检..."
+echo ""
+
+# 1. 检查Hermes版本
+echo "📋 当前Hermes版本:"
+hermes version 2>/dev/null | head -1
+
+# 2. 检查是否有更新
+echo ""
+echo "📋 检查Hermes更新..."
+hermes update --check 2>/dev/null || echo "  无法检查更新"
+
+# 3. 检查Phoenix融合状态
+echo ""
+echo "📋 Phoenix融合状态:"
+cd ~/.hermes/phoenix
+python3 auto_fusion.py --report 2>/dev/null | grep -E "融合度|已融合|Hermes版本"
+
+echo ""
+echo "✅ 预检完成"

@@ -1,0 +1,19 @@
+#!/bin/bash
+# Phoenix V4.8 Fusion快捷入口
+# 用法:
+#   phoenix-fusion              # 扫描+报告
+#   phoenix-fusion --apply      # 扫描+自动融合
+#   phoenix-fusion --report     # 仅报告
+#   phoenix-fusion -z "提示词"  # 一次性调用（通过hermes -z）
+
+cd ~/.hermes/phoenix
+
+if [ "${1:-}" = "--apply" ]; then
+    python3 auto_fusion.py --apply
+elif [ "${1:-}" = "--report" ]; then
+    python3 auto_fusion.py --report
+elif [ "${1:-}" = "-z" ] && [ -n "${2:-}" ]; then
+    hermes -z "$2"
+else
+    python3 auto_fusion.py --scan
+fi

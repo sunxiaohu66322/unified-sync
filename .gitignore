@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.sqlite
+*.db
+*.lock
+*.log
+.env
+config.json
+data/
+sessions/
+cache/
+browser_recordings/
+checkpoints/
+state.db

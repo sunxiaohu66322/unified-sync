@@ -1,0 +1,22 @@
+[Unit]
+Description=<APPNAME> via Wine
+After=display-manager.service
+
+[Service]
+Type=simple
+User=simon
+Environment=DISPLAY=:1
+Environment=WINEPREFIX=/home/simon/.wine
+Environment=WINEDEBUG=fixme-all,warn-all
+WorkingDirectory=/mnt/hdd/<APPNAME>
+ExecStart=/mnt/hdd/<APPNAME>/run-<appname>.sh
+Restart=on-failure
+RestartSec=10
+KillMode=control-group
+KillSignal=SIGTERM
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

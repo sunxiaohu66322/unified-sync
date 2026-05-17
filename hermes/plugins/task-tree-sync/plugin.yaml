@@ -1,0 +1,9 @@
+name: task-tree-sync
+version: 1.1.0
+description: "Sync in-memory todo tool to persistent task tree storage. On todo writes, sync to JSON files. On session start, resume active lineages and inject context. Zero agent compliance required."
+author: "NousResearch"
+hooks:
+  - post_tool_call
+  - on_session_start
+  - pre_llm_call
+  - on_session_end

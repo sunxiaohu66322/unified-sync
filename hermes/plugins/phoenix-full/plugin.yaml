@@ -1,0 +1,10 @@
+author: phoenix
+description: Phoenix V4.8插件 — 路由决策、进化反馈、错误处理、token追踪、抗体匹配。通过Hermes plugin系统零侵入接入。
+name: phoenix-full
+provides_hooks:
+- pre_api_request
+- post_api_request
+- on_session_start
+- on_session_finalize
+- on_session_reset
+version: 4.7.0

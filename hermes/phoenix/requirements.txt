@@ -1,0 +1,8 @@
+# Phoenix V4.8 依赖
+requests>=2.28.0
+httpx>=0.24.0
+pyyaml>=6.0
+Pillow>=9.0.0
+# Windows专用（可选）
+# pyautogui>=0.9.53
+# python-xlib>=0.31
