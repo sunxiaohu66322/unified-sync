@@ -14,7 +14,7 @@ DOTFILES_DIR="$HOME/dotfiles/unified-sync"
 
 detect_node() {
     local host=$(hostname)
-    if [[ "$host" == *"sun"* ]] || [[ "$host" == *"194"* ]]; then
+    if [[ "$host" == *"sun"* ]] || [[ "$host" == *"194"* ]] || [[ "$host" == *"no1"* ]]; then
         NODE=1; NODE_NAME="爱马仕1号"; NODE_ROLE="主系统"
         LUBAN_NAME="鲁班1号"; CLOUD_ROLE="Claude Code 1号"
         CLAUDE_DIR="$HOME/.claude"; HERMES_DIR="$HOME/.hermes"
