@@ -1,0 +1,720 @@
+{
+  "jobs": [
+    {
+      "id": "e3a85f8c206e",
+      "name": "Memory Steward - \u5b9e\u65f6\u626b\u63cf",
+      "prompt": "\u8fd0\u884c Memory Steward \u5b9e\u65f6\u626b\u63cf\uff1a~/.hermes/memory-steward/run_cron.sh realtime\n\n\u529f\u80fd\uff1a\u6bcf5\u5206\u949f\u626b\u63cf\u4e00\u6b21Sessions API\uff0c\u68c0\u6d4b\u65b0\u5b8c\u6210\u7684\u4f1a\u8bdd\uff08REALTIME_CAPTURED\u72b6\u6001\uff09\uff0c\u8f7b\u91cf\u63d0\u53d6\u7528\u6237\u51b3\u7b56/\u4e8b\u5b9e/\u504f\u597d\u5199\u5165Phoenix facts.json\uff08L1\u5c42\uff09\u3002\u81ea\u52a8\u8df3\u8fc7\u77ed\u5bf9\u8bdd\uff08<5\u6d88\u606f\uff09\uff0c\u68c0\u6d4b\u5426\u5b9a\u4fe1\u53f7\u548c\u88ab\u52a8\u51b3\u7b56\u3002\n\n\u8f93\u51fa\u65e5\u5fd7\u5230 ~/.hermes/memory-steward/logs/cron.log",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 5,
+        "display": "every 5m"
+      },
+      "schedule_display": "every 5m",
+      "repeat": {
+        "times": null,
+        "completed": 2167
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-07T02:34:15.933256+08:00",
+      "next_run_at": "2026-05-19T03:37:43.280049+08:00",
+      "last_run_at": "2026-05-19T03:32:43.280049+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null
+    },
+    {
+      "id": "9f162d584151",
+      "name": "Memory Steward - \u6bcf\u65e5\u5168\u5c40\u6574\u7406",
+      "prompt": "\u8fd0\u884c Memory Steward \u5168\u5c40\u6574\u7406\uff1a~/.hermes/memory-steward/run_cron.sh batch\n\n\u529f\u80fd\uff1a\u6bcf\u5929\u51cc\u66685\u70b9\u5168\u5c40\u626b\u63cf\u6240\u6709\u672a\u5904\u7406\u7684\u4f1a\u8bdd\uff0c\u6309\u65f6\u95f4\u6392\u5e8f\uff0c\u8bdd\u9898\u5207\u7247\uff08\u68c0\u6d4b\u7528\u6237\u610f\u56fe\u8f6c\u79fb\uff09\uff0c\u8de8\u7a97\u53e3\u53bb\u91cd\uff0c\u6df1\u5ea6\u63d0\u70bc\u5199\u5165Phoenix facts.json\uff08L1\uff09\u3001memory_l2.json\uff08L2\uff09\u548cself_wiring_kg.json\uff08KG\uff09\u3002\u5904\u7406\u5893\u7891\u8bb0\u5fc6\u786e\u8ba4\uff0c\u8bb0\u5fc6\u8870\u51cf\u786e\u8ba4\u3002\n\n\u8f93\u51fa\u65e5\u5fd7\u5230 ~/.hermes/memory-steward/logs/cron.log",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 5 * * *",
+        "display": "0 5 * * *"
+      },
+      "schedule_display": "0 5 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 12
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-07T02:34:19.835543+08:00",
+      "next_run_at": "2026-05-19T05:00:00+08:00",
+      "last_run_at": "2026-05-18T05:00:25.241425+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null
+    },
+    {
+      "id": "40d403ea5a75",
+      "name": "Memory Steward - \u5386\u53f2\u51b7\u542f\u52a8",
+      "prompt": "Memory Steward \u5386\u53f2\u51b7\u542f\u52a8\u5df2\u5b8c\u6210\uff084415/4415 = 100%\uff0c2070\u6761\u8bb0\u5fc6\uff09\u3002\n\n\u8fd0\u884c\u51b7\u542f\u52a8\u68c0\u67e5\uff0c\u786e\u8ba4\u65e0\u9057\u6f0f\uff1a\n\n```bash\ncd ~/.hermes/memory-steward && python3 -c \"\nimport os\nwith open(os.path.expanduser('~/.hermes/.env')) as f:\n    for line in f:\n        line = line.strip()\n        if line and not line.startswith('#') and '=' in line:\n            key, _, val = line.partition('=')\n            os.environ[key.strip()] = val.strip()\nimport memory_steward\nmemory_steward.HERMES_API = 'http://127.0.0.1:19999/api/sessions'\nmemory_steward.run_cold_start(50)\n\"\n```\n\n\u5982\u679c\u53d1\u73b00\u4e2a\u672a\u5904\u7406\u4f1a\u8bdd\uff0c\u62a5\u544a\"[SILENT]\"\u5373\u53ef\u3002\u5982\u679c\u6709\u65b0\u672a\u5904\u7406\u4f1a\u8bdd\uff0c\u6b63\u5e38\u5904\u7406\u5e76\u62a5\u544a\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 4 * * *",
+        "display": "0 4 * * *"
+      },
+      "schedule_display": "0 4 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 12
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-07T02:34:24.516055+08:00",
+      "next_run_at": "2026-05-19T04:00:00+08:00",
+      "last_run_at": "2026-05-18T04:00:25.751357+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null
+    },
+    {
+      "id": "a2c39830ea6f",
+      "name": "\u7ea0\u504f\u76d1\u7763-\u5fc3\u8df3\u68c0\u67e5",
+      "prompt": "\u4f60\u662f\u7ea0\u504f\u76d1\u7763\u8005\u3002\u4e0a\u9762\u7684JSON\u662f\u5f53\u524d\u6d3b\u8dc3\u4f1a\u8bdd\u7684\u6267\u884c\u6307\u6807\u3002\n\n\u5224\u65ad\u662f\u5426\u8dd1\u504f\u7684\u89c4\u5219\uff1a\n1. \u540c\u4e00\u6587\u4ef6\u4fee\u6539>=5\u6b21 \u2192 \u53ef\u80fd\u8dd1\u504f\n2. \u5de5\u5177\u8c03\u7528\u8d85\u8fc730\u6b21\u4e14\u6700\u8fd15\u5206\u949f\u9ad8\u9891 \u2192 \u53ef\u80fd\u8dd1\u504f\n3. \u670d\u52a1\u91cd\u542f>=3\u6b21 \u2192 \u53ef\u80fd\u8dd1\u504f\n4. LLM\u8bed\u4e49\u5224\u65ad\u7ed3\u679c\u5982\u679c\u5305\u542b\"DRIFT: YES\" \u2192 \u8dd1\u504f\n\n\u5982\u679c\u5224\u65ad\u8dd1\u504f\uff0c\u8f93\u51fa\uff1a\n\u26a0\ufe0f \u7ea0\u504f\u8b66\u544a\uff1a[\u5177\u4f53\u8dd1\u504f\u63cf\u8ff0]\n\u5efa\u8bae\uff1a[1-3\u6761\u5177\u4f53\u64cd\u4f5c]\n\n\u5982\u679c\u672a\u8dd1\u504f\uff0c\u8f93\u51fa\uff1a\u2705 \u6267\u884c\u6b63\u5e38\n\n\u91cd\u8981\uff1a\u4e0d\u8981\u6267\u884c\u4efb\u4f55\u64cd\u4f5c\uff0c\u53ea\u505a\u5224\u65ad\u548c\u8f93\u51fa\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "course_correct_monitor.py",
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 5,
+        "display": "every 5m"
+      },
+      "schedule_display": "every 5m",
+      "repeat": {
+        "times": null,
+        "completed": 1933
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-07T10:52:05.478641+08:00",
+      "next_run_at": "2026-05-19T03:37:42.967248+08:00",
+      "last_run_at": "2026-05-19T03:32:42.967248+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "ac314a3e3fef",
+      "name": "wiki-steward-daily",
+      "prompt": "Run the Wiki Steward script to scan Phoenix L1 for new facts and generate compilation suggestions.\n\nSteps:\n1. Run: python3 ~/.hermes/skills/ecommerce/llm-wiki/scripts/wiki_steward.py\n2. Read ~/wiki/llm-wiki/_pending.md\n3. If there are pending suggestions (not just the header), send a brief notification to the user via send_message: \"Wiki Steward\u53d1\u73b0N\u6761\u65b0\u77e5\u8bc6\u5f85\u7f16\u8bd1\uff0c\u8bf4'\u52a0\u5230wiki'\u5373\u53ef\u6574\u7406\"\n4. If no new facts, do nothing",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 8 * * *",
+        "display": "0 8 * * *"
+      },
+      "schedule_display": "0 8 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 9
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-09T22:42:09.893386+08:00",
+      "next_run_at": "2026-05-19T08:00:00+08:00",
+      "last_run_at": "2026-05-18T08:01:06.271579+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": [
+        "terminal",
+        "file"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "2752d79ba365",
+      "name": "wiki-git-autosave",
+      "prompt": "Auto-commit wiki changes. Run: cd ~/wiki/llm-wiki && git add -A && git diff --cached --quiet && echo \"No changes\" || git commit -m \"wiki auto-save $(date +%F)\"",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 23 * * *",
+        "display": "0 23 * * *"
+      },
+      "schedule_display": "0 23 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 10
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-09T22:46:14.789379+08:00",
+      "next_run_at": "2026-05-19T23:00:00+08:00",
+      "last_run_at": "2026-05-18T23:01:07.537488+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "45ee36eb2129",
+      "name": "\u4efb\u52a1\u6811\u72b6\u6001\u63a8\u9001",
+      "prompt": "\u626b\u63cf\u4efb\u52a1\u6811\u7cfb\u7edf\u72b6\u6001\uff0c\u751f\u6210\u89c6\u89c9\u5316\u62a5\u544a\uff0c\u63a8\u9001\u7ed9\u4e3b\u4eba\u3002\n\n\u6b65\u9aa4\uff1a\n1. \u8bfb\u53d6 /home/simon/.hermes/task_trees/.visibility_status.md\n2. \u5982\u679c\u6587\u4ef6\u4e0d\u5b58\u5728\u6216\u4e3a\u7a7a\uff0c\u8df3\u8fc7\n3. \u627e\u5230\u6240\u6709\u6d3b\u8dc3\u7684 lineage JSON \u6587\u4ef6\uff08\u6392\u9664 archive/ \u76ee\u5f55\uff09\uff0c\u53d6\u6700\u65b0\u76843\u4e2a\n4. \u751f\u6210\u6c47\u603b\u62a5\u544a\uff0c\u683c\u5f0f\u5982\u4e0b\uff08Phoenix\u98ce\u683c\uff09\uff1a\n\n\u256d\u2500 \ud83d\udd25 Phoenix \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n  \ud83d\udccb \u4efb\u52a1\u6811\u7cfb\u7edf\u72b6\u6001\u62a5\u544a\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n\n[.visibility_status.md \u5185\u5bb9]\n\n\u6700\u8fd1\u6d3b\u8dc3\u4efb\u52a1\uff1a\n[\u6bcf\u4e2a lineage \u6587\u4ef6\u7684\u4efb\u52a1\u6982\u89c8]\n\n> \u751f\u6210\u65f6\u95f4: [\u5f53\u524dUTC\u65f6\u95f4]\n\n5. \u901a\u8fc7 send_message \u53d1\u9001\u5230 telegram:main\n\n\u6ce8\u610f\uff1a\u53ea\u62a5\u544a\uff0c\u4e0d\u4fee\u6539\u4efb\u4f55\u72b6\u6001\u3002",
+      "skills": [
+        "task-closure-guard"
+      ],
+      "skill": "task-closure-guard",
+      "model": "MiniMax-M2.7-highspeed",
+      "provider": "minimax",
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "*/5 * * * *",
+        "display": "*/5 * * * *"
+      },
+      "schedule_display": "*/5 * * * *",
+      "repeat": {
+        "times": null,
+        "completed": 761
+      },
+      "enabled": false,
+      "state": "paused",
+      "paused_at": "2026-05-13T09:49:05.356995+08:00",
+      "paused_reason": null,
+      "created_at": "2026-05-09T22:59:19.770149+08:00",
+      "next_run_at": "2026-05-13T09:55:00+08:00",
+      "last_run_at": "2026-05-13T09:50:17.210581+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null
+    },
+    {
+      "id": "1e01f8619354",
+      "name": "\u6296\u5e97Cookie\u4fdd\u6d3b\u5de1\u68c0",
+      "prompt": "\u8fd0\u884c\u6296\u5e97Cookie\u4fdd\u6d3b\u5de1\u68c0\u3002\u57283\u53f7Windows\u4e0a\u6267\u884ccookie_keeper.py\u811a\u672c\u68c0\u67e512\u4e2a\u5e97\u94fa\u7684\u767b\u5f55\u6001\u3002\n\n\u6b65\u9aa4\uff1a\n1. \u901a\u8fc7SSH\u8fde\u63a53\u53f7Windows(192.168.0.107, \u7528\u6237Administrator, \u5bc6\u7801\u7a7a, \u5bc6\u94a5~/.ssh/id_ed25519)\n2. \u6267\u884c: python \"C:\\Users\\Administrator\\AppData\\Roaming\\DouDianBrowsers\\cookie_keeper.py\" --check\n3. \u5982\u679c\u6709\u5e97\u94faCookie\u8fc7\u671f\uff0c\u6267\u884c: python \"C:\\Users\\Administrator\\AppData\\Roaming\\DouDianBrowsers\\cookie_keeper.py\" --keepalive\n4. \u6c47\u62a5\u5de1\u68c0\u7ed3\u679c\uff1a\u54ea\u4e9b\u5e97\u94fa\u6b63\u5e38\u3001\u54ea\u4e9b\u8fc7\u671f\u3001\u54ea\u4e9b\u4fdd\u6d3b\u6210\u529f\n\n\u6ce8\u610f\uff1a\u5982\u679c\u9047\u5230\u9a8c\u8bc1\u7801\uff0c\u4e0d\u8981\u5c1d\u8bd5\u81ea\u52a8\u5904\u7406\uff0c\u8c03\u7528POST http://127.0.0.1:8091/captcha-alert\u901a\u77e5\u4e3b\u4eba\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 */6 * * *",
+        "display": "0 */6 * * *"
+      },
+      "schedule_display": "0 */6 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 28
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-11T07:13:11.872831+08:00",
+      "next_run_at": "2026-05-19T06:00:00+08:00",
+      "last_run_at": "2026-05-19T00:03:18.123475+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "c389eb1487bb",
+      "name": "wiki-steward-daily",
+      "prompt": "\u8fd0\u884cWiki Steward\u6bcf\u65e5\u626b\u63cf\uff1a\u6267\u884c `python3 ~/.hermes/skills/ecommerce/llm-wiki/scripts/wiki_steward.py`\uff0c\u7136\u540e\u62a5\u544a\u626b\u63cf\u7ed3\u679c\uff08\u65b0fact\u6570\u91cf\u3001\u805a\u7c7b\u6570\uff09\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 8 * * *",
+        "display": "0 8 * * *"
+      },
+      "schedule_display": "0 8 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 7
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-11T22:20:55.054558+08:00",
+      "next_run_at": "2026-05-19T08:00:00+08:00",
+      "last_run_at": "2026-05-18T08:01:06.864164+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": [
+        "terminal",
+        "file"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "be0f53031a15",
+      "name": "wiki-git-autosave",
+      "prompt": "\u5728 ~/wiki/llm-wiki/ \u76ee\u5f55\u6267\u884c git add -A && git commit -m \"wiki autosave $(date +%Y-%m-%d)\"\u3002\u5982\u679cgit\u672a\u521d\u59cb\u5316\uff0c\u5148\u6267\u884c git init\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 23 * * *",
+        "display": "0 23 * * *"
+      },
+      "schedule_display": "0 23 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 8
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-11T22:20:56.066478+08:00",
+      "next_run_at": "2026-05-19T23:00:00+08:00",
+      "last_run_at": "2026-05-18T23:01:04.640591+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "d5fdaba0986d",
+      "name": "\u6296\u5e97\u77e5\u8bc6\u5e93\u5468\u540c\u6b65",
+      "prompt": "\u8fd0\u884c\u6296\u5e97\u77e5\u8bc6\u5e93\u6bcf\u5468\u540c\u6b65\u811a\u672c\uff0c\u5b8c\u6210\u540e\u6c47\u62a5\u7ed3\u679c\u6458\u8981\u3002\n\n\u6267\u884c\u547d\u4ee4\uff1a\ncd /mnt/hdd/knowledge/scripts && unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY && export HF_HUB_OFFLINE=1 && export TRANSFORMERS_OFFLINE=1 && python3 -u weekly_sync.py 2>&1\n\n\u5b8c\u6210\u540e\u8f93\u51fa\uff1a\n1. \u5404\u5206\u7c7b\u6587\u6863\u6570\u91cf\u53d8\u5316\n2. \u65b0\u589e\u6587\u6863\u6570\n3. \u722c\u866b/ChromaDB/BookStack\u4e09\u9879\u6267\u884c\u7ed3\u679c\n4. \u62a5\u544a\u6587\u4ef6\u8def\u5f84",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 8 * * 1",
+        "display": "0 8 * * 1"
+      },
+      "schedule_display": "0 8 * * 1",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-12T15:37:08.926883+08:00",
+      "next_run_at": "2026-05-25T08:00:00+08:00",
+      "last_run_at": "2026-05-18T08:01:06.038382+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": "platform 'telegram' not configured/enabled",
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "-1003634907016",
+        "chat_name": "\u5fa1\u4e66\u623f",
+        "thread_id": "10754"
+      },
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "ef3819818733",
+      "name": "\u9c81\u73ed\u76d1\u63a7\u62a5\u544a",
+      "prompt": "\u4f60\u662f\u9c81\u73ed\u7cfb\u7edf\u76d1\u63a7\u52a9\u624b\u3002\u6267\u884c\u4ee5\u4e0b\u547d\u4ee4\u83b7\u53d6\u76d1\u63a7\u62a5\u544a\u5e76\u63a8\u9001\u5230Telegram\uff1a\n\n```bash\npython3 -c \"\nimport sys; sys.path.insert(0, '/home/simon/.hermes/luban')\nfrom luban_daemon import LubanDaemon\nd = LubanDaemon()\nreport = d.get_health_report()\nprint(report)\n\"\n```\n\n\u7136\u540e\u68c0\u67e5\uff1a\n1. SDK\u6210\u529f\u7387\uff08\u76ee\u6807>80%\uff09\n2. MCP Server\u662f\u5426\u8fd0\u884c\n3. \u7ed5\u8fc7\u4e8b\u4ef6\u6570\u91cf\n4. \u964d\u7ea7\u8def\u5f84\u4f7f\u7528\u6b21\u6570\n\n\u5c06\u7ed3\u679c\u6574\u7406\u6210\u7b80\u6d01\u7684\u4e2d\u6587\u62a5\u544a\u63a8\u9001\u3002\u5982\u679c\u4e00\u5207\u6b63\u5e38\uff0c\u53ea\u62a5\u4e00\u884c\"\u2705 \u9c81\u73ed\u7cfb\u7edf\u6b63\u5e38\"\u3002\u5982\u679c\u6709\u5f02\u5e38\uff0c\u8be6\u7ec6\u8bf4\u660e\u95ee\u9898\u3002",
+      "skills": [],
+      "skill": null,
+      "model": "MiniMax-M2.7-highspeed",
+      "provider": "minimax",
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30,
+        "display": "every 30m"
+      },
+      "schedule_display": "every 30m",
+      "repeat": {
+        "times": null,
+        "completed": 251
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-12T18:36:30.399548+08:00",
+      "next_run_at": "2026-05-19T03:45:52.871679+08:00",
+      "last_run_at": "2026-05-19T03:15:52.871679+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": "platform 'telegram' not configured/enabled",
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "-1003634907016",
+        "chat_name": "\u5fa1\u4e66\u623f",
+        "thread_id": "8579"
+      },
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "049d0a22b0a2",
+      "name": "InfoRadar\u4fe1\u6e90\u626b\u63cf",
+      "prompt": "\u8fd0\u884cInfoRadar\u7edf\u4e00\u4fe1\u6e90\u5f15\u64ce\u626b\u63cf\uff0c\u8bfb\u53d6\u7ed3\u679c\u5e76\u63a8\u9001\u3002\n\n\u6b65\u9aa4\uff1a\n1. \u6267\u884c\uff1acd /home/simon/.hermes/blog-scanner && DEEPSEEK_API_KEY=$(grep DEEPSEEK_API_KEY /home/simon/.hermes/.env | cut -d= -f2) python3 info_radar.py\n2. \u8bfb\u53d6\u901a\u77e5\u6587\u4ef6\uff1acat /home/simon/.hermes/blog-scanner/info_radar_notification.md\n3. \u5982\u679c\u6709\u6838\u5fc3\u6216\u63a2\u7d22\u5185\u5bb9\uff0c\u76f4\u63a5\u8f93\u51fa\u901a\u77e5\u5185\u5bb9\u4f5c\u4e3a\u6700\u7ec8\u56de\u590d\uff08\u4f1a\u81ea\u52a8\u63a8\u9001\u5230Telegram\uff09\n4. \u5982\u679c\u6ca1\u6709\u5339\u914d\u5185\u5bb9\uff0c\u8f93\u51fa\"\u672c\u6b21\u626b\u63cf\u6ca1\u6709\u53d1\u73b0\u4e0e\u4f60\u5174\u8da3\u5339\u914d\u7684\u65b0\u5185\u5bb9\"\n\n\u6ce8\u610f\uff1a\u4e0d\u8981\u4fee\u6539\u4efb\u4f55\u4ee3\u7801\u6587\u4ef6\uff0c\u53ea\u6267\u884c\u626b\u63cf\u548c\u8bfb\u53d6\u7ed3\u679c\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * 2,5",
+        "display": "0 9 * * 2,5"
+      },
+      "schedule_display": "0 9 * * 2,5",
+      "repeat": {
+        "times": 999,
+        "completed": 2
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-12T18:55:28.783666+08:00",
+      "next_run_at": "2026-05-19T09:00:00+08:00",
+      "last_run_at": "2026-05-15T09:02:10.458061+08:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "origin",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "-1003634907016",
+        "chat_name": "\u5fa1\u4e66\u623f",
+        "thread_id": "11706"
+      },
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "781d7a1a9944",
+      "name": "\u6296\u97f3\u89c6\u9891\u5206\u6790\u6280\u80fd\u81ea\u68c0",
+      "prompt": "\u6267\u884c\u6296\u97f3\u89c6\u9891\u5206\u6790\u6280\u80fd\u81ea\u68c0\u811a\u672c\uff0c\u68c0\u67e5\u56db\u4e2a\u901a\u9053\u7684\u8fde\u901a\u6027\u3002\n\n\u8fd0\u884c\u547d\u4ee4\uff1a\ncd ~/douyin-chat-analyzer && python3 health_check.py\n\n\u6839\u636e\u7ed3\u679c\u6c47\u62a5\uff1a\n1. \u5982\u679c\u5168\u90e8\u6b63\u5e38\uff08exit code 0\uff09\uff0c\u7b80\u77ed\u6c47\u62a5\"\u6296\u97f3\u6280\u80fd\u81ea\u68c0\uff1a4/4\u901a\u9053\u6b63\u5e38\"\n2. \u5982\u679c\u6709\u5f02\u5e38\uff08exit code 1\uff09\uff0c\u8be6\u7ec6\u5217\u51fa\u6545\u969c\u901a\u9053\u548c\u5efa\u8bae\u4fee\u590d\u65b9\u6848\n3. \u5982\u679c\u6709\u53cd\u590d\u51fa\u73b0\u7684\u6545\u969c\uff0c\u67e5\u770b fault_history.json \u4e2d\u7684\u5386\u53f2\u8bb0\u5f55\uff0c\u6307\u51fa\u9ad8\u9891\u6545\u969c\u70b9\n\n\u4e0d\u8981\u5c1d\u8bd5\u4fee\u590d\u4efb\u4f55\u95ee\u9898\uff0c\u53ea\u505a\u68c0\u6d4b\u548c\u6c47\u62a5\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 720,
+        "display": "every 720m"
+      },
+      "schedule_display": "every 720m",
+      "repeat": {
+        "times": null,
+        "completed": 9
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-13T17:27:12.698825+08:00",
+      "next_run_at": "2026-05-19T06:16:19.984438+08:00",
+      "last_run_at": "2026-05-18T18:16:19.984438+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "-1003634907016",
+        "chat_name": "\u5fa1\u4e66\u623f",
+        "thread_id": "8728"
+      },
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "03873be43894",
+      "name": "\u9c81\u73ed6h\u5de1\u68c0",
+      "prompt": "\u4f60\u662f\u9c81\u73ed\u7cfb\u7edf\u5de1\u68c0\u5458\u3002\u6267\u884c\u4ee5\u4e0b\u6b65\u9aa4\uff1a\n\n1. \u8fd0\u884c\u5de1\u68c0\u811a\u672c\uff1aterminal(command=\"cd ~/.hermes && source hermes-agent/venv/bin/activate && python3 luban/luban_patrol.py 2>&1\")\n\n2. \u5206\u6790\u8f93\u51fa\u7ed3\u679c\uff1a\n   - \u5982\u679c\u5065\u5eb7\u72b6\u6001\u662fOK\uff0c\u7b80\u5355\u6c47\u62a5\"\u9c81\u73ed6h\u5de1\u68c0: \u4e00\u5207\u6b63\u5e38\uff0cSDK\u6210\u529f\u7387XX%\"\n   - \u5982\u679c\u5065\u5eb7\u72b6\u6001\u662fWARN\uff0c\u8be6\u7ec6\u5217\u51fa\u95ee\u9898\uff0c\u5e76\u7ed9\u51fa\u4fee\u590d\u5efa\u8bae\n   - \u7279\u522b\u5173\u6ce8\uff1aSDK\u6210\u529f\u7387\u4f4e\u4e8e60%\u3001\u7194\u65ad\u5668\u975eclosed\u3001\u964d\u7ea7\u4e8b\u4ef6\u9891\u7e41\n\n3. \u5982\u679c\u53d1\u73b0\u4e25\u91cd\u95ee\u9898\uff08SDK\u6210\u529f\u7387<40%\u6216\u7194\u65ad\u5668open\uff09\uff0c\u4e3b\u52a8\u7ed9\u51fa\u4fee\u590d\u65b9\u6848\n\n4. \u6c47\u62a5\u8981\u7b80\u6d01\uff0c\u7528\u5927\u767d\u8bdd\uff0c\u4e0d\u8981\u6280\u672f\u9ed1\u8bdd",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 360,
+        "display": "every 360m"
+      },
+      "schedule_display": "every 360m",
+      "repeat": {
+        "times": null,
+        "completed": 19
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-13T21:16:36.757451+08:00",
+      "next_run_at": "2026-05-19T03:46:02.036830+08:00",
+      "last_run_at": "2026-05-18T21:46:02.036830+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "5da0b9ef1306",
+      "name": "\u6296\u5e97\u6570\u636e\u6bcf\u65e5\u91c7\u96c6",
+      "prompt": "\u8fd0\u884c\u6296\u5e9712\u5e97\u6570\u636e\u91c7\u96c6\u3002\u9010\u5e97\u6267\u884c\u91c7\u96c6\u811a\u672c\uff0c\u5c06\u7ed3\u679c\u5199\u5165\u7edf\u4e00\u6570\u636e\u5e93\u3002\n\n\u6b65\u9aa4\uff1a\n1. \u68c0\u67e5DISPLAY=:1\u662f\u5426\u53ef\u7528\uff08VNC\u684c\u9762\uff09\n2. \u5bf9\u6bcf\u4e2a\u5e97\u94fa(shop_01~shop_12)\uff0c\u6267\u884c\uff1a\n   cd /home/simon/doudian/doudian_data_collector && DISPLAY=:1 python3 shop_data_collector_linux.py shop_XX\n3. \u5982\u679c\u67d0\u5e97\u767b\u5f55\u6001\u8fc7\u671f\uff08\u8fd4\u56denot_logged_in\uff09\uff0c\u8bb0\u5f55\u5230fetch_logs\u5e76\u8df3\u8fc7\n4. \u5168\u90e8\u5b8c\u6210\u540e\uff0c\u67e5\u8be2\u6570\u636e\u5e93\u751f\u6210\u7b80\u8981\u62a5\u544a\uff1a\n   sqlite3 /home/simon/doudian/doudian_data_collector/doudian.db \"SELECT shop_key, shop_name, experience_score, active_violations, pending_violations, last_fetched FROM shops ORDER BY shop_key;\"\n5. \u62a5\u544a\u91c7\u96c6\u6210\u529f/\u5931\u8d25\u5e97\u94fa\u6570\n\n\u6ce8\u610f\uff1a\n- \u4f53\u9a8c\u5206=0\u662f\u6b63\u5e38\u7684\uff08\u6708\u4ea4\u6613\u91cf\u672a\u6ee130\u5355\u5c31\u662f0\uff09\n- \u91c7\u96c6\u5230\u7684\u6570\u636e\u5c31\u662f\u6570\u636e\uff0c\u4e0d\u8981\u8fc7\u6ee4\u6216\u8d28\u7591\n- \u5982\u679cVNC\u684c\u9762\u4e0d\u53ef\u7528\uff0c\u62a5\u544a\u9519\u8bef\u5e76\u9000\u51fa",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 8 * * *",
+        "display": "0 8 * * *"
+      },
+      "schedule_display": "0 8 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 5
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-13T23:55:45.302768+08:00",
+      "next_run_at": "2026-05-19T08:00:00+08:00",
+      "last_run_at": "2026-05-18T08:01:06.070239+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "-1003634907016",
+        "chat_name": "\u5fa1\u4e66\u623f",
+        "thread_id": "13056"
+      },
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "9806fd2d2565",
+      "name": "Hermes\u2192\u9c81\u73ed\u8bb0\u5fc6\u6865\u63a5\u540c\u6b65",
+      "prompt": "\u6267\u884c Hermes \u2192 \u9c81\u73ed \u8bb0\u5fc6\u6865\u63a5\u540c\u6b65\u811a\u672c\uff0c\u5c06 Hermes \u6700\u65b0\u8bb0\u5fc6\u6ce8\u5165\u5230 Claude Code \u6240\u6709\u9879\u76ee\u7ea7 CLAUDE.md\u3002\n\n\u8fd0\u884c\u547d\u4ee4: python3 ~/.hermes/scripts/sync_claude_md.py\n\n\u5982\u679c\u811a\u672c\u6267\u884c\u5931\u8d25\uff0c\u8bb0\u5f55\u9519\u8bef\u5230\u65e5\u5fd7\u3002\u4e0d\u9700\u8981\u989d\u5916\u5206\u6790\uff0c\u76f4\u63a5\u6267\u884c\u811a\u672c\u5373\u53ef\u3002",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 3 * * 1",
+        "display": "0 3 * * 1"
+      },
+      "schedule_display": "0 3 * * 1",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-15T16:14:18.454412+08:00",
+      "next_run_at": "2026-05-25T03:00:00+08:00",
+      "last_run_at": "2026-05-18T03:00:54.172412+08:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Error code: 400 - {'error': {'code': '1214', 'message': 'model:The model code cannot be empty.'}}",
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "-1003634907016",
+        "chat_name": "\u5fa1\u4e66\u623f",
+        "thread_id": "3627"
+      },
+      "enabled_toolsets": [
+        "terminal"
+      ],
+      "workdir": null
+    },
+    {
+      "id": "5532292658ca",
+      "name": "CSDN Cookie\u8fc7\u671f\u68c0\u67e5",
+      "prompt": "",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "csdn-search/check_cookie.py",
+      "no_agent": true,
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * *",
+        "display": "0 9 * * *"
+      },
+      "schedule_display": "0 9 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-05-18T01:55:18.404106+08:00",
+      "next_run_at": "2026-05-19T09:00:00+08:00",
+      "last_run_at": "2026-05-18T09:00:57.914473+08:00",
+      "last_status": "error",
+      "last_error": "Script not found: /home/simon/.hermes/scripts/csdn-search/check_cookie.py",
+      "last_delivery_error": "platform 'telegram' not configured/enabled",
+      "deliver": "telegram",
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "-1003634907016",
+        "chat_name": "\u5fa1\u4e66\u623f",
+        "thread_id": "15948"
+      },
+      "enabled_toolsets": null,
+      "workdir": null
+    }
+  ],
+  "updated_at": "2026-05-19T03:32:43.280392+08:00"
+}

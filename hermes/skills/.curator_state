@@ -1,0 +1,8 @@
+{
+  "last_report_path": "/home/simon/.hermes/logs/curator/20260518-193343",
+  "last_run_at": "2026-05-18T19:33:43.331755+00:00",
+  "last_run_duration_seconds": 1.174318,
+  "last_run_summary": "auto: no changes; llm: skipped (no candidates)",
+  "paused": false,
+  "run_count": 3
+}
